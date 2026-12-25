@@ -315,7 +315,7 @@ private fun FloatingNavItem(
                 indication = ripple(bounded = true, color = NavPalette.ForestDeep),
                 onClick = onClick
             )
-            .padding(vertical = 12.dp, horizontal = 14.dp),
+            .padding(vertical = 12.dp, horizontal = 6.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -323,13 +323,13 @@ private fun FloatingNavItem(
             imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
             contentDescription = tab.label,
             tint = iconColor,
-            modifier = Modifier.size(21.dp)
+            modifier = Modifier.size(19.dp)
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(5.dp))
         Text(
             text = tab.label,
             color = labelColor,
-            fontSize = 13.sp,
+            fontSize = 12.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
         )
     }
