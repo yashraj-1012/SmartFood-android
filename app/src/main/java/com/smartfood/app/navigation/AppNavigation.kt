@@ -1,7 +1,12 @@
 package com.smartfood.app.navigation
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,12 +25,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.RestaurantMenu
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -37,10 +46,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.smartfood.app.screens.meals.AddMealPage
 import com.smartfood.app.screens.meals.MealHistoryPage
 import com.smartfood.app.screens.overview.OverviewPage
@@ -51,13 +62,16 @@ private object NavPalette {
     val BarBorder = Color(0xFFE7DEC9)
     val ForestDeep = Color(0xFF17382B)
     val LimeGlow = Color(0xFFA8E063)
+    val Terracotta = Color(0xFFD65A47)
     val InkMuted = Color(0xFF6B7066)
 }
 
 private object Routes {
     const val Overview = "overview"
     const val Meals = "meals"
-    const val AddMeal = "add_meal"
+    const val AddMealArg = "mealType"
+    const val AddMealPattern = "add_meal/{$AddMealArg}"
+    fun addMeal(mealType: String = "Breakfast") = "add_meal/$mealType"
 }
 
 private data class NavTab(
@@ -87,8 +101,9 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Routes.Overview
+    val showBottomChrome = currentRoute != Routes.AddMealPattern
 
-    val navigateTo: (String) -> Unit = { route ->
+    val navigateToTab: (String) -> Unit = { route ->
         if (currentRoute != route) {
             navController.navigate(route) {
                 popUpTo(navController.graph.startDestinationId) {
@@ -100,14 +115,47 @@ fun AppNavigation() {
         }
     }
 
+    val openAddMeal: (String) -> Unit = { mealType ->
+        navController.navigate(Routes.addMeal(mealType)) {
+            launchSingleTop = true
+        }
+    }
+
     Scaffold(
         containerColor = NavPalette.CanvasBg,
+        floatingActionButton = {
+            AnimatedVisibility(
+                visible = currentRoute == Routes.Meals,
+                enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
+                exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 2 }
+            ) {
+                FloatingActionButton(
+                    onClick = { openAddMeal("Snack") },
+                    containerColor = NavPalette.Terracotta,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(20.dp),
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Add meal",
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+        },
         bottomBar = {
-            FloatingBottomBar(
-                tabs = navTabs,
-                currentRoute = currentRoute,
-                onTabSelected = navigateTo
-            )
+            AnimatedVisibility(
+                visible = showBottomChrome,
+                enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it },
+                exit = fadeOut(tween(160)) + slideOutVertically(tween(160)) { it }
+            ) {
+                FloatingBottomBar(
+                    tabs = navTabs,
+                    currentRoute = currentRoute,
+                    onTabSelected = navigateToTab
+                )
+            }
         }
     ) { innerPadding ->
         NavHost(
@@ -119,16 +167,32 @@ fun AppNavigation() {
         ) {
             composable(Routes.Overview) {
                 OverviewPage(
-                    onViewAllMeals = { navigateTo(Routes.Meals) }
+                    onViewAllMeals = { navigateToTab(Routes.Meals) },
+                    onMealClick = { mealTitle -> openAddMeal(mealTitle) }
                 )
             }
             composable(Routes.Meals) {
-                MealHistoryPage(onAddMeal = { navigateTo(Routes.AddMeal) })
+                MealHistoryPage(
+                    onMealClick = { mealTitle -> openAddMeal(mealTitle) }
+                )
             }
-            composable(Routes.AddMeal) {
+            composable(
+                route = Routes.AddMealPattern,
+                arguments = listOf(
+                    navArgument(Routes.AddMealArg) {
+                        type = NavType.StringType
+                        defaultValue = "Breakfast"
+                    }
+                )
+            ) { entry ->
+                val initialMealType = entry.arguments?.getString(Routes.AddMealArg) ?: "Breakfast"
                 AddMealPage(
+                    initialMealType = initialMealType,
                     onBack = { navController.popBackStack() },
-                    onSaveMeal = { navController.popBackStack() }
+                    onSaveMeal = { _ ->
+                        // TODO: Persist draft in ViewModel / Room before popping
+                        navController.popBackStack()
+                    }
                 )
             }
         }
@@ -205,7 +269,7 @@ private fun FloatingNavItem(
             .background(containerColor)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+                indication = ripple(bounded = true, color = NavPalette.ForestDeep),
                 onClick = onClick
             )
             .padding(vertical = 12.dp, horizontal = 14.dp),

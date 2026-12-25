@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,8 +21,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +37,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -130,12 +138,20 @@ private val weekDays = listOf(
     DayChip("Sun", "27")
 )
 
+private val filterOptions = listOf("All", "Breakfast", "Lunch", "Snack")
+
 @Composable
 fun MealHistoryPage(
     onMealClick: (String) -> Unit = {},
     onAddMeal: () -> Unit = {}
 ) {
     var selectedDate by remember { mutableStateOf("25") }
+    var selectedFilter by remember { mutableStateOf("All") }
+
+    val filteredMeals = remember(selectedFilter) {
+        if (selectedFilter == "All") sampleMeals
+        else sampleMeals.filter { it.name.equals(selectedFilter, ignoreCase = true) }
+    }
 
     val totalCalories = sampleMeals.sumOf { it.calories }
     val totalProtein = sampleMeals.sumOf { it.protein }
@@ -150,9 +166,11 @@ fun MealHistoryPage(
                     colors = listOf(MealsPalette.CanvasTop, MealsPalette.CanvasBg)
                 )
             )
-            .padding(horizontal = 20.dp, vertical = 22.dp)
+            .padding(horizontal = 20.dp)
     ) {
-        // Header
+        Spacer(Modifier.height(22.dp))
+
+        // Header with compact Add Meal pill CTA
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -173,14 +191,13 @@ fun MealHistoryPage(
                         letterSpacing = 2.4.sp
                     )
                 }
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Meal history",
                     style = MaterialTheme.typography.headlineSmall,
                     color = MealsPalette.InkPrimary,
                     fontWeight = FontWeight.ExtraBold
                 )
-                Spacer(Modifier.height(2.dp))
                 Text(
                     text = "Every plate you logged today",
                     color = MealsPalette.InkSecondary,
@@ -188,32 +205,31 @@ fun MealHistoryPage(
                 )
             }
             Surface(
-                modifier = Modifier.size(48.dp),
                 shape = RoundedCornerShape(16.dp),
-                color = MealsPalette.CardLinen,
-                border = BorderStroke(1.5.dp, MealsPalette.CardBorder),
-                shadowElevation = 2.dp
+                color = MealsPalette.TerracottaCta,
+                shadowElevation = 3.dp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable { onAddMeal() }
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("📓", fontSize = 22.sp)
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Add meal",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "Add",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth().clickable { onAddMeal() },
-            shape = RoundedCornerShape(15.dp),
-            color = MealsPalette.ForestDeep
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text("+", color = MealsPalette.LimeGlow, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(8.dp))
-                Text("Add a meal", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -233,7 +249,9 @@ fun MealHistoryPage(
                         1.dp,
                         if (isSelected) MealsPalette.ForestDeep else MealsPalette.CardBorder
                     ),
-                    modifier = Modifier.clickable { selectedDate = item.date }
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { selectedDate = item.date }
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -268,7 +286,7 @@ fun MealHistoryPage(
             fat = totalFat
         )
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(20.dp))
 
         // Section Header
         Row(
@@ -296,27 +314,60 @@ fun MealHistoryPage(
             }
         }
 
+        Spacer(Modifier.height(10.dp))
+
+        // Filter Chips
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(filterOptions) { option ->
+                val active = option == selectedFilter
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (active) MealsPalette.ForestMid else MealsPalette.CardLinen,
+                    border = BorderStroke(
+                        1.dp,
+                        if (active) MealsPalette.ForestMid else MealsPalette.CardBorder
+                    ),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { selectedFilter = option }
+                ) {
+                    Text(
+                        text = option,
+                        color = if (active) Color.White else MealsPalette.InkSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
+            }
+        }
+
         Spacer(Modifier.height(12.dp))
 
         // Meals List
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
             modifier = Modifier.weight(1f)
         ) {
-            items(sampleMeals) { meal ->
+            items(filteredMeals, key = { it.name }) { meal ->
                 MealHistoryCard(
                     meal = meal,
                     onClick = { onMealClick(meal.name) }
                 )
             }
+            item {
+                Text(
+                    text = "Sample entries shown for layout preview. Meal logging will be connected next.",
+                    color = MealsPalette.InkSecondary.copy(alpha = 0.8f),
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
         }
-
-        Text(
-            text = "Sample entries shown for layout preview. Meal logging will be connected next.",
-            color = MealsPalette.InkSecondary.copy(alpha = 0.85f),
-            fontSize = 11.sp,
-            modifier = Modifier.padding(top = 10.dp, bottom = 6.dp)
-        )
     }
 }
 
@@ -476,13 +527,28 @@ private fun MealHistoryCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
             .clickable { onClick() },
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MealsPalette.CardLinen),
         border = BorderStroke(1.dp, MealsPalette.CardBorder),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(modifier = Modifier.padding(15.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    val barWidth = 4.dp.toPx()
+                    val verticalInset = 18.dp.toPx()
+                    drawRoundRect(
+                        color = meal.accentColor,
+                        topLeft = Offset(0f, verticalInset),
+                        size = Size(barWidth, (size.height - verticalInset * 2).coerceAtLeast(0f)),
+                        cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                    )
+                }
+                .padding(start = 18.dp, end = 15.dp, top = 15.dp, bottom = 15.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
