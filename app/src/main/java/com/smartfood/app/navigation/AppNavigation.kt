@@ -6,7 +6,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -161,6 +163,34 @@ fun AppNavigation() {
         NavHost(
             navController = navController,
             startDestination = Routes.Overview,
+            enterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideInHorizontally(
+                        animationSpec = tween(260),
+                        initialOffsetX = { fullWidth -> fullWidth / 14 }
+                    )
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutHorizontally(
+                        animationSpec = tween(180),
+                        targetOffsetX = { fullWidth -> -fullWidth / 24 }
+                    )
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(260)) +
+                    slideInHorizontally(
+                        animationSpec = tween(260),
+                        initialOffsetX = { fullWidth -> -fullWidth / 24 }
+                    )
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) +
+                    slideOutHorizontally(
+                        animationSpec = tween(180),
+                        targetOffsetX = { fullWidth -> fullWidth / 14 }
+                    )
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
