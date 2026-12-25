@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,174 +45,223 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Fresh, organic nutrition palette
-private object NutritionPalette {
-    val Background = Color(0xFFF6F8F6)
-    val Surface = Color(0xFFFFFFFF)
-    val PrimaryDark = Color(0xFF134E41)
-    val PrimaryMid = Color(0xFF1D6F5B)
-    val AccentMint = Color(0xFF7BE495)
-    val SoftGreenBg = Color(0xFFE9F6EE)
-    val TextPrimary = Color(0xFF172621)
-    val TextSecondary = Color(0xFF64756E)
-    val BorderLight = Color(0xFFE7EDE9)
+// Warm editorial kitchen & nutrition palette
+private object KitchenPalette {
+    val CanvasBg = Color(0xFFF5EFE6)
+    val CardLinen = Color(0xFFFFFCF7)
+    val CardBorder = Color(0xFFE7DEC9)
 
-    // Macro colors
-    val ProteinColor = Color(0xFF3A86FF)
-    val ProteinBg = Color(0xFFEBF3FF)
-    val CarbsColor = Color(0xFFF4A261)
-    val CarbsBg = Color(0xFFFFF4E6)
-    val FatColor = Color(0xFFE76F51)
-    val FatBg = Color(0xFFFDEEE9)
+    val ForestDeep = Color(0xFF17382B)
+    val ForestMid = Color(0xFF2B5B46)
+    val LimeGlow = Color(0xFFA8E063)
+    val SageSoft = Color(0xFFE4EFE6)
+
+    val InkPrimary = Color(0xFF1E241F)
+    val InkSecondary = Color(0xFF6B7066)
+
+    // Macros
+    val ProteinAccent = Color(0xFF346A8E)
+    val ProteinTint = Color(0xFFE3EFF7)
+
+    val CarbsAccent = Color(0xFFD9822B)
+    val CarbsTint = Color(0xFFFCF0DF)
+
+    val FatAccent = Color(0xFFD65A47)
+    val FatTint = Color(0xFFFCE8E4)
 
     // Hydration
-    val WaterColor = Color(0xFF2EC4B6)
-    val WaterBg = Color(0xFFE6F8F6)
+    val AquaAccent = Color(0xFF1F9D9B)
+    val AquaTint = Color(0xFFE1F4F3)
+
+    // Meal badges
+    val BreakfastBg = Color(0xFFFFEED6)
+    val LunchBg = Color(0xFFE3F1E5)
+    val DinnerPendingBg = Color(0xFFF3E8E6)
+    val TerracottaCta = Color(0xFFD65A47)
 }
 
 @Composable
-fun OverviewPage() {
+fun OverviewPage(
+    onViewAllMeals: () -> Unit = {},
+    onMealClick: (String) -> Unit = {}
+) {
     var glassesDrank by remember { mutableIntStateOf(5) }
     val waterGoal = 8
+
+    val proteinGrams = 42
+    val carbsGrams = 128
+    val fatGrams = 38
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(NutritionPalette.Background)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFFF9F4EC),
+                        KitchenPalette.CanvasBg
+                    )
+                )
+            )
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 22.dp)
     ) {
-        // Header
+        // Editorial Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "SMARTFOOD",
-                    color = NutritionPalette.PrimaryMid,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 2.2.sp
-                )
-                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(KitchenPalette.TerracottaCta, CircleShape)
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = "SMARTFOOD",
+                        color = KitchenPalette.ForestMid,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 2.4.sp
+                    )
+                }
+                Spacer(Modifier.height(5.dp))
                 Text(
                     text = "Your daily overview",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = NutritionPalette.TextPrimary,
-                    fontWeight = FontWeight.Bold
+                    color = KitchenPalette.InkPrimary,
+                    fontWeight = FontWeight.ExtraBold
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "Nourish your body with mindful choices.",
-                    color = NutritionPalette.TextSecondary,
+                    text = "Balanced plates, steady energy.",
+                    color = KitchenPalette.InkSecondary,
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
             Surface(
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                color = NutritionPalette.SoftGreenBg,
-                border = BorderStroke(1.dp, NutritionPalette.AccentMint.copy(alpha = 0.5f))
+                modifier = Modifier.size(52.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = KitchenPalette.CardLinen,
+                border = BorderStroke(1.5.dp, KitchenPalette.CardBorder),
+                shadowElevation = 2.dp
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("🥗", fontSize = 23.sp)
+                    Text("🥗", fontSize = 25.sp)
                 }
             }
         }
 
         Spacer(Modifier.height(22.dp))
 
-        // Hero Calorie Summary Card with Circular Gauge
+        // Hero Calorie Summary Card
         CalorieSummaryCard(
             eaten = 840,
-            goal = 2000
+            goal = 2000,
+            proteinKcal = proteinGrams * 4,
+            carbsKcal = carbsGrams * 4,
+            fatKcal = fatGrams * 9
         )
 
         Spacer(Modifier.height(22.dp))
 
-        // Macro Intake Section
-        SectionTitle("Macros", "Today's balance")
+        // Macro Section
+        SectionTitle(
+            title = "Macros",
+            action = "Target split",
+            onActionClick = onViewAllMeals
+        )
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MacroCard(
                 title = "Protein",
-                current = 42,
+                current = proteinGrams,
                 goal = 75,
                 unit = "g",
-                tint = NutritionPalette.ProteinBg,
-                accent = NutritionPalette.ProteinColor,
+                tint = KitchenPalette.ProteinTint,
+                accent = KitchenPalette.ProteinAccent,
                 modifier = Modifier.weight(1f)
             )
             MacroCard(
                 title = "Carbs",
-                current = 128,
+                current = carbsGrams,
                 goal = 220,
                 unit = "g",
-                tint = NutritionPalette.CarbsBg,
-                accent = NutritionPalette.CarbsColor,
+                tint = KitchenPalette.CarbsTint,
+                accent = KitchenPalette.CarbsAccent,
                 modifier = Modifier.weight(1f)
             )
             MacroCard(
                 title = "Fat",
-                current = 38,
+                current = fatGrams,
                 goal = 60,
                 unit = "g",
-                tint = NutritionPalette.FatBg,
-                accent = NutritionPalette.FatColor,
+                tint = KitchenPalette.FatTint,
+                accent = KitchenPalette.FatAccent,
                 modifier = Modifier.weight(1f)
             )
         }
 
         Spacer(Modifier.height(18.dp))
 
-        // Interactive Hydration Tracker
+        // Segmented Hydration Tracker
         HydrationCard(
             currentGlasses = glassesDrank,
             goalGlasses = waterGoal,
-            onAddGlass = { if (glassesDrank < waterGoal) glassesDrank++ },
-            onRemoveGlass = { if (glassesDrank > 0) glassesDrank-- }
+            onSelectGlasses = { glassesDrank = it }
         )
 
         Spacer(Modifier.height(24.dp))
 
         // Meals Section
-        SectionTitle("Today's meals", "View all")
+        SectionTitle(
+            title = "Today's meals",
+            action = "View all",
+            onActionClick = onViewAllMeals
+        )
         Spacer(Modifier.height(12.dp))
         MealRow(
             icon = "🌅",
-            iconBg = Color(0xFFFFF4E0),
+            iconBg = KitchenPalette.BreakfastBg,
+            accentStripe = KitchenPalette.CarbsAccent,
             title = "Breakfast",
             description = "Oats, banana & milk",
             time = "8:30 AM",
             calories = "320 kcal",
-            isAdded = true
+            isAdded = true,
+            onClick = { onMealClick("Breakfast") }
         )
         Spacer(Modifier.height(10.dp))
         MealRow(
             icon = "☀️",
-            iconBg = NutritionPalette.SoftGreenBg,
+            iconBg = KitchenPalette.LunchBg,
+            accentStripe = KitchenPalette.ForestMid,
             title = "Lunch",
             description = "Roti, dal & mixed vegetables",
             time = "1:15 PM",
             calories = "520 kcal",
-            isAdded = true
+            isAdded = true,
+            onClick = { onMealClick("Lunch") }
         )
         Spacer(Modifier.height(10.dp))
         MealRow(
             icon = "🌙",
-            iconBg = Color(0xFFEEF1F8),
+            iconBg = KitchenPalette.DinnerPendingBg,
+            accentStripe = KitchenPalette.TerracottaCta,
             title = "Dinner",
             description = "Tap to log your evening meal",
             time = "Not added yet",
-            calories = "+ Add",
-            isAdded = false
+            calories = "+ Log",
+            isAdded = false,
+            onClick = { onMealClick("Dinner") }
         )
 
         Spacer(Modifier.height(20.dp))
         Text(
             text = "Demo values — connect meal tracking to show your actual nutrition.",
-            color = NutritionPalette.TextSecondary.copy(alpha = 0.8f),
+            color = KitchenPalette.InkSecondary.copy(alpha = 0.85f),
             fontSize = 11.sp,
             modifier = Modifier.padding(bottom = 12.dp)
         )
@@ -219,7 +269,13 @@ fun OverviewPage() {
 }
 
 @Composable
-private fun CalorieSummaryCard(eaten: Int, goal: Int) {
+private fun CalorieSummaryCard(
+    eaten: Int,
+    goal: Int,
+    proteinKcal: Int,
+    carbsKcal: Int,
+    fatKcal: Int
+) {
     val remaining = (goal - eaten).coerceAtLeast(0)
     val progress = (eaten.toFloat() / goal.toFloat()).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
@@ -228,10 +284,15 @@ private fun CalorieSummaryCard(eaten: Int, goal: Int) {
         label = "calorie_progress"
     )
 
+    val macroTotal = (proteinKcal + carbsKcal + fatKcal).coerceAtLeast(1)
+    val pWeight = proteinKcal.toFloat() / macroTotal
+    val cWeight = carbsKcal.toFloat() / macroTotal
+    val fWeight = fatKcal.toFloat() / macroTotal
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
         Box(
@@ -239,95 +300,136 @@ private fun CalorieSummaryCard(eaten: Int, goal: Int) {
                 .fillMaxWidth()
                 .background(
                     Brush.linearGradient(
-                        colors = listOf(NutritionPalette.PrimaryDark, NutritionPalette.PrimaryMid)
+                        colors = listOf(
+                            KitchenPalette.ForestDeep,
+                            KitchenPalette.ForestMid,
+                            Color(0xFF4A6B4A)
+                        )
                     )
                 )
                 .padding(22.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Surface(
-                        color = Color.White.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(50)
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Surface(
+                            color = Color.White.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = "DAILY CALORIES",
+                                color = KitchenPalette.LimeGlow,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.5.sp,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = "$remaining",
+                                color = Color.White,
+                                fontSize = 38.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = " kcal left",
+                                color = Color.White.copy(alpha = 0.8f),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(start = 5.dp, bottom = 7.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "$eaten eaten of $goal kcal goal",
+                            color = Color.White.copy(alpha = 0.82f),
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    Spacer(Modifier.width(12.dp))
+
+                    Box(
+                        modifier = Modifier.size(106.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "DAILY CALORIES",
-                            color = NutritionPalette.AccentMint,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.4.sp,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = "$remaining",
-                            color = Color.White,
-                            fontSize = 36.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = " left",
-                            color = Color.White.copy(alpha = 0.78f),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "$eaten eaten of $goal kcal goal",
-                        color = Color.White.copy(alpha = 0.8f),
-                        fontSize = 12.sp
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        MiniStat(label = "Eaten", value = "$eaten kcal")
-                        MiniStat(label = "Target", value = "$goal kcal")
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val strokeWidth = 10.dp.toPx()
+                            drawArc(
+                                color = Color.White.copy(alpha = 0.16f),
+                                startAngle = 0f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                            )
+                            drawArc(
+                                color = KitchenPalette.LimeGlow,
+                                startAngle = -90f,
+                                sweepAngle = 360f * animatedProgress,
+                                useCenter = false,
+                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "${(progress * 100).toInt()}%",
+                                color = Color.White,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = "goal",
+                                color = Color.White.copy(alpha = 0.72f),
+                                fontSize = 11.sp
+                            )
+                        }
                     }
                 }
 
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.height(18.dp))
 
-                // Circular Progress Ring
-                Box(
-                    modifier = Modifier.size(104.dp),
-                    contentAlignment = Alignment.Center
+                // Stacked macro energy bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.15f))
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokeWidth = 10.dp.toPx()
-                        drawArc(
-                            color = Color.White.copy(alpha = 0.16f),
-                            startAngle = 0f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                        )
-                        drawArc(
-                            color = NutritionPalette.AccentMint,
-                            startAngle = -90f,
-                            sweepAngle = 360f * animatedProgress,
-                            useCenter = false,
-                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "${(progress * 100).toInt()}%",
-                            color = Color.White,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "done",
-                            color = Color.White.copy(alpha = 0.7f),
-                            fontSize = 11.sp
-                        )
-                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(cWeight.coerceAtLeast(0.01f))
+                            .fillMaxHeight()
+                            .background(KitchenPalette.CarbsAccent)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(pWeight.coerceAtLeast(0.01f))
+                            .fillMaxHeight()
+                            .background(Color(0xFF63A4D6))
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(fWeight.coerceAtLeast(0.01f))
+                            .fillMaxHeight()
+                            .background(KitchenPalette.TerracottaCta)
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    EnergyLegendDot(KitchenPalette.CarbsAccent, "Carbs $carbsKcal")
+                    EnergyLegendDot(Color(0xFF63A4D6), "Protein $proteinKcal")
+                    EnergyLegendDot(KitchenPalette.TerracottaCta, "Fat $fatKcal")
                 }
             }
         }
@@ -335,40 +437,46 @@ private fun CalorieSummaryCard(eaten: Int, goal: Int) {
 }
 
 @Composable
-private fun MiniStat(label: String, value: String) {
-    Column {
+private fun EnergyLegendDot(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .background(color, CircleShape)
+        )
+        Spacer(Modifier.width(5.dp))
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.65f),
-            fontSize = 10.sp
-        )
-        Text(
-            text = value,
-            color = Color.White,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
+            color = Color.White.copy(alpha = 0.82f),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium
         )
     }
 }
 
 @Composable
-private fun SectionTitle(title: String, action: String) {
+private fun SectionTitle(
+    title: String,
+    action: String,
+    onActionClick: () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,
-            color = NutritionPalette.TextPrimary,
+            color = KitchenPalette.InkPrimary,
             fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.weight(1f)
         )
         Text(
             text = action,
-            color = NutritionPalette.PrimaryMid,
+            color = KitchenPalette.TerracottaCta,
             fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.clickable { onActionClick() }
         )
     }
 }
@@ -387,42 +495,54 @@ private fun MacroCard(
 
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = NutritionPalette.Surface),
-        border = BorderStroke(1.dp, NutritionPalette.BorderLight),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = KitchenPalette.CardLinen),
+        border = BorderStroke(1.dp, KitchenPalette.CardBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .background(tint, CircleShape),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(10.dp)
-                        .background(accent, CircleShape)
+                        .size(28.dp)
+                        .background(tint, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .background(accent, CircleShape)
+                    )
+                }
+                Text(
+                    text = "${(progress * 100).toInt()}%",
+                    color = accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.height(10.dp))
             Text(
                 text = title,
-                color = NutritionPalette.TextSecondary,
+                color = KitchenPalette.InkSecondary,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = "$current",
-                    color = NutritionPalette.TextPrimary,
+                    color = KitchenPalette.InkPrimary,
                     fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     text = "$unit / $goal$unit",
-                    color = NutritionPalette.TextSecondary,
+                    color = KitchenPalette.InkSecondary,
                     fontSize = 10.sp,
                     modifier = Modifier.padding(start = 3.dp, bottom = 3.dp)
                 )
@@ -445,69 +565,77 @@ private fun MacroCard(
 private fun HydrationCard(
     currentGlasses: Int,
     goalGlasses: Int,
-    onAddGlass: () -> Unit,
-    onRemoveGlass: () -> Unit
+    onSelectGlasses: (Int) -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = NutritionPalette.WaterBg),
-        border = BorderStroke(1.dp, NutritionPalette.WaterColor.copy(alpha = 0.25f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = KitchenPalette.CardLinen),
+        border = BorderStroke(1.dp, KitchenPalette.AquaAccent.copy(alpha = 0.28f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(NutritionPalette.WaterColor.copy(alpha = 0.16f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("💧", fontSize = 19.sp)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Hydration",
-                    color = NutritionPalette.TextPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "$currentGlasses of $goalGlasses glasses today",
-                    color = NutritionPalette.TextSecondary,
-                    fontSize = 11.sp
-                )
-            }
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = NutritionPalette.Surface,
+                Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clickable { onRemoveGlass() }
+                        .size(38.dp)
+                        .background(KitchenPalette.AquaTint, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("−", color = NutritionPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
+                    Text("💧", fontSize = 18.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Hydration",
+                        color = KitchenPalette.InkPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "$currentGlasses of $goalGlasses glasses (${currentGlasses * 250} ml)",
+                        color = KitchenPalette.InkSecondary,
+                        fontSize = 11.sp
+                    )
                 }
                 Surface(
-                    shape = CircleShape,
-                    color = NutritionPalette.WaterColor,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clickable { onAddGlass() }
+                    shape = RoundedCornerShape(50),
+                    color = KitchenPalette.AquaTint
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("+", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
+                    Text(
+                        text = "${(currentGlasses * 100) / goalGlasses}%",
+                        color = KitchenPalette.AquaAccent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                for (index in 1..goalGlasses) {
+                    val filled = index <= currentGlasses
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                if (filled) KitchenPalette.AquaAccent
+                                else KitchenPalette.AquaTint
+                            )
+                            .clickable {
+                                onSelectGlasses(if (index == currentGlasses) index - 1 else index)
+                            }
+                    )
                 }
             }
         }
@@ -518,25 +646,39 @@ private fun HydrationCard(
 private fun MealRow(
     icon: String,
     iconBg: Color,
+    accentStripe: Color,
     title: String,
     description: String,
     time: String,
     calories: String,
-    isAdded: Boolean
+    isAdded: Boolean,
+    onClick: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = NutritionPalette.Surface),
-        border = BorderStroke(1.dp, NutritionPalette.BorderLight),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = KitchenPalette.CardLinen),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isAdded) KitchenPalette.CardBorder else KitchenPalette.TerracottaCta.copy(alpha = 0.35f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(end = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier
+                    .width(5.dp)
+                    .height(54.dp)
+                    .background(accentStripe)
+            )
+            Spacer(Modifier.width(12.dp))
             Box(
                 modifier = Modifier
                     .size(46.dp)
@@ -549,31 +691,31 @@ private fun MealRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    color = NutritionPalette.TextPrimary,
+                    color = KitchenPalette.InkPrimary,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = description,
-                    color = NutritionPalette.TextSecondary,
+                    color = KitchenPalette.InkSecondary,
                     fontSize = 12.sp
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = time,
-                    color = NutritionPalette.TextSecondary.copy(alpha = 0.8f),
+                    color = KitchenPalette.InkSecondary.copy(alpha = 0.8f),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
             Surface(
                 shape = RoundedCornerShape(50),
-                color = if (isAdded) NutritionPalette.SoftGreenBg else NutritionPalette.PrimaryMid
+                color = if (isAdded) KitchenPalette.SageSoft else KitchenPalette.TerracottaCta
             ) {
                 Text(
                     text = calories,
-                    color = if (isAdded) NutritionPalette.PrimaryDark else Color.White,
+                    color = if (isAdded) KitchenPalette.ForestDeep else Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
