@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Home
@@ -56,6 +57,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.smartfood.app.screens.meals.AddMealPage
 import com.smartfood.app.screens.meals.MealHistoryPage
+import com.smartfood.app.screens.library.FoodLibraryPage
 import com.smartfood.app.screens.overview.OverviewPage
 
 private object NavPalette {
@@ -71,6 +73,7 @@ private object NavPalette {
 private object Routes {
     const val Overview = "overview"
     const val Meals = "meals"
+    const val Library = "library"
     const val AddMealArg = "mealType"
     const val AddMealPattern = "add_meal/{$AddMealArg}"
     fun addMeal(mealType: String = "Breakfast") = "add_meal/$mealType"
@@ -95,6 +98,13 @@ private val navTabs = listOf(
         label = "Meals",
         selectedIcon = Icons.Rounded.RestaurantMenu,
         unselectedIcon = Icons.Outlined.RestaurantMenu
+    )
+,
+    NavTab(
+        route = Routes.Library,
+        label = "Library",
+        selectedIcon = Icons.Outlined.MenuBook,
+        unselectedIcon = Icons.Outlined.MenuBook
     )
 )
 
@@ -205,6 +215,9 @@ fun AppNavigation() {
                 MealHistoryPage(
                     onMealClick = { mealTitle -> openAddMeal(mealTitle) }
                 )
+            }
+            composable(Routes.Library) {
+                FoodLibraryPage()
             }
             composable(
                 route = Routes.AddMealPattern,
