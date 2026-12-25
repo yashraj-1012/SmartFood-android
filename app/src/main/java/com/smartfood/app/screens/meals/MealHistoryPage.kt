@@ -132,7 +132,8 @@ private val weekDays = listOf(
 
 @Composable
 fun MealHistoryPage(
-    onMealClick: (String) -> Unit = {}
+    onMealClick: (String) -> Unit = {},
+    onAddMeal: () -> Unit = {}
 ) {
     var selectedDate by remember { mutableStateOf("25") }
 
@@ -196,6 +197,23 @@ fun MealHistoryPage(
                 Box(contentAlignment = Alignment.Center) {
                     Text("📓", fontSize = 22.sp)
                 }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth().clickable { onAddMeal() },
+            shape = RoundedCornerShape(15.dp),
+            color = MealsPalette.ForestDeep
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text("+", color = MealsPalette.LimeGlow, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Text("Add a meal", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
 
