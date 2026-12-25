@@ -41,6 +41,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.smartfood.app.screens.meals.AddMealPage
 import com.smartfood.app.screens.meals.MealHistoryPage
 import com.smartfood.app.screens.overview.OverviewPage
 
@@ -56,6 +57,7 @@ private object NavPalette {
 private object Routes {
     const val Overview = "overview"
     const val Meals = "meals"
+    const val AddMeal = "add_meal"
 }
 
 private data class NavTab(
@@ -121,7 +123,13 @@ fun AppNavigation() {
                 )
             }
             composable(Routes.Meals) {
-                MealHistoryPage()
+                MealHistoryPage(onAddMeal = { navigateTo(Routes.AddMeal) })
+            }
+            composable(Routes.AddMeal) {
+                AddMealPage(
+                    onBack = { navController.popBackStack() },
+                    onSaveMeal = { navController.popBackStack() }
+                )
             }
         }
     }
