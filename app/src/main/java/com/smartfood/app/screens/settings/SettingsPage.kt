@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 
 private object SettingsPalette {
     val Background = Color(0xFFF5EFE6)
@@ -60,9 +61,11 @@ private object SettingsPalette {
 
 @Composable
 fun SettingsPage(onOpenProfile: () -> Unit = {}) {
-    var mealReminders by remember { mutableStateOf(true) }
-    var weeklySummary by remember { mutableStateOf(false) }
-    var darkAppearance by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("smartfood_settings", android.content.Context.MODE_PRIVATE) }
+    var mealReminders by remember { mutableStateOf(preferences.getBoolean("mealReminders", true)) }
+    var weeklySummary by remember { mutableStateOf(preferences.getBoolean("weeklySummary", false)) }
+    var darkAppearance by remember { mutableStateOf(preferences.getBoolean("darkAppearance", false)) }
 
     Column(
         modifier = Modifier
@@ -99,8 +102,8 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
         Spacer(Modifier.height(20.dp))
         SettingsSectionTitle("Preferences")
         Spacer(Modifier.height(9.dp))
-        SettingsToggleRow(Icons.Outlined.Notifications, "Meal reminders", "Get a nudge to log your meals.", mealReminders) { mealReminders = it }
-        SettingsToggleRow(Icons.Outlined.Flag, "Weekly nutrition summary", "Review your nutrition week at a glance.", weeklySummary) { weeklySummary = it }
+        SettingsToggleRow(Icons.Outlined.Notifications, "Meal reminders", "Get a nudge to log your meals.", mealReminders) { mealReminders = it; preferences.edit().putBoolean("mealReminders", it).apply() }
+        SettingsToggleRow(Icons.Outlined.Flag, "Weekly nutrition summary", "Review your nutrition week at a glance.", weeklySummary) { weeklySummary = it; preferences.edit().putBoolean("weeklySummary", it).apply() }
 
         Spacer(Modifier.height(20.dp))
         SettingsSectionTitle("App & data")

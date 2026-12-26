@@ -35,6 +35,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import com.smartfood.app.data.model.Meal
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private object MealsTokens {
     val CanvasBg = Color(0xFFF6F3EC)
@@ -63,38 +68,52 @@ private data class MealEntry(
     val protein: Int,
     val carbs: Int,
     val fat: Int,
-    val accent: Color
+    val accent: Color,
+    val localDate: LocalDate
 )
 
-private val sampleMeals = listOf(
-    MealEntry("b", "Breakfast", "Oats, banana & milk", "08:30 AM", 320, 14, 48, 9, MealsTokens.Carbs),
-    MealEntry("l", "Lunch", "Roti, dal & mixed vegetables", "01:15 PM", 520, 22, 68, 16, MealsTokens.ForestInk),
-    MealEntry("s", "Snack", "Apple & almonds", "04:30 PM", 180, 5, 24, 8, MealsTokens.Fat)
-)
-
-private val weekDays = listOf(
-    "Mon" to "21", "Tue" to "22", "Wed" to "23", "Thu" to "24",
-    "Fri" to "25", "Sat" to "26", "Sun" to "27"
-)
-
-private val filterOptions = listOf("All", "Breakfast", "Lunch", "Snack")
+private val filterOptions = listOf("All", "Breakfast", "Lunch", "Dinner", "Snack")
 
 @Composable
 fun MealHistoryPage(
+    loggedMeals: List<Meal> = emptyList(),
     onMealClick: (String) -> Unit = {},
     onAddMeal: () -> Unit = {}
 ) {
-    var selectedDate by remember { mutableStateOf("25") }
+    val today = remember { LocalDate.now() }
+    val weekDays = remember(today) {
+        val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+        (0..6).map { offset -> monday.plusDays(offset.toLong()) }
+    }
+    var selectedDate by remember { mutableStateOf(today.dayOfMonth.toString()) }
     var selectedFilter by remember { mutableStateOf("All") }
     var selectedMacro by remember { mutableStateOf<String?>(null) }
 
-    val selectedDayName = remember(selectedDate) {
-        weekDays.firstOrNull { it.second == selectedDate }?.first ?: "Fri"
+    val selectedDay = remember(selectedDate, weekDays) {
+        weekDays.firstOrNull { it.dayOfMonth.toString() == selectedDate } ?: today
     }
+    val selectedDayName = selectedDay.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))
 
-    val filteredMeals = remember(selectedFilter) {
-        if (selectedFilter == "All") sampleMeals
-        else sampleMeals.filter { it.name.equals(selectedFilter, ignoreCase = true) }
+    val mealEntries = remember(loggedMeals) {
+        loggedMeals.sortedBy { it.loggedAt }.map { meal ->
+            val calories = meal.foods.sumOf { it.caloriesPerServing * it.servings }
+            val protein = meal.foods.sumOf { it.proteinGrams * it.servings }.roundToInt()
+            val carbs = meal.foods.sumOf { it.carbsGrams * it.servings }.roundToInt()
+            val fat = meal.foods.sumOf { it.fatGrams * it.servings }.roundToInt()
+            val time = meal.loggedAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("hh:mm a", Locale.getDefault()))
+            val localDate = meal.loggedAt.atZone(ZoneId.systemDefault()).toLocalDate()
+            MealEntry(meal.id, meal.name, meal.foods.joinToString { it.name }, time, calories, protein, carbs, fat,
+                when (meal.name.lowercase()) {
+                    "breakfast" -> MealsTokens.Carbs
+                    "lunch" -> MealsTokens.ForestInk
+                    "dinner" -> MealsTokens.Protein
+                    else -> MealsTokens.Fat
+                }, localDate)
+        }
+    }
+    val filteredMeals = remember(selectedFilter, selectedDate, mealEntries) {
+        mealEntries.filter { it.localDate == selectedDay }
+            .filter { selectedFilter == "All" || it.name.equals(selectedFilter, ignoreCase = true) }
     }
 
     val totalCalories = remember(filteredMeals) { filteredMeals.sumOf { it.calories } }
@@ -131,7 +150,7 @@ fun MealHistoryPage(
                             letterSpacing = (-0.6).sp
                         )
                         Text(
-                            text = "$selectedDayName, $selectedDate Dec · ${sampleMeals.size} logged",
+                            text = "$selectedDayName, $selectedDate · ${filteredMeals.size} logged",
                             color = MealsTokens.InkSecondary,
                             fontSize = 12.sp
                         )
@@ -155,7 +174,9 @@ fun MealHistoryPage(
             // 2. Full-Width 7-Day Calendar Strip
             item {
                 WeekCalendarStrip(
+                    weekDays = weekDays,
                     selectedDate = selectedDate,
+                    loggedDates = loggedMeals.map { it.loggedAt.atZone(ZoneId.systemDefault()).toLocalDate() }.toSet(),
                     onSelectDate = { selectedDate = it }
                 )
             }
@@ -227,7 +248,7 @@ fun MealHistoryPage(
                     MealTimelineRow(
                         meal = meal,
                         isLast = index == filteredMeals.lastIndex,
-                        onClick = { onMealClick(meal.name) }
+                        onClick = { onMealClick(meal.id) }
                     )
                 }
             }
@@ -237,7 +258,9 @@ fun MealHistoryPage(
 
 @Composable
 private fun WeekCalendarStrip(
+    weekDays: List<LocalDate>,
     selectedDate: String,
+    loggedDates: Set<LocalDate>,
     onSelectDate: (String) -> Unit
 ) {
     Surface(
@@ -252,9 +275,11 @@ private fun WeekCalendarStrip(
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            weekDays.forEach { (day, date) ->
+            weekDays.forEach { dateValue ->
+                val day = dateValue.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))
+                val date = dateValue.dayOfMonth.toString()
                 val selected = date == selectedDate
-                val hasLogs = date.toInt() <= 25
+                val hasLogs = dateValue in loggedDates
                 val bgColor by animateColorAsState(
                     targetValue = if (selected) MealsTokens.ForestInk else Color.Transparent,
                     label = "day_bg_$date"
