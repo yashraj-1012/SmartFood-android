@@ -420,10 +420,11 @@ fun AppNavigation() {
                         val food = Food(
                             id = UUID.randomUUID().toString(),
                             name = draft.food.name,
-                            caloriesPerServing = draft.food.calories * draft.servings,
-                            proteinGrams = (draft.food.protein * draft.servings).toDouble(),
-                            carbsGrams = (draft.food.carbs * draft.servings).toDouble(),
-                            fatGrams = (draft.food.fat * draft.servings).toDouble()
+                            caloriesPerServing = draft.food.calories,
+                            proteinGrams = draft.food.protein.toDouble(),
+                            carbsGrams = draft.food.carbs.toDouble(),
+                            fatGrams = draft.food.fat.toDouble(),
+                            servings = draft.servings
                         )
                         mealRepository.addMeal(
                             Meal(
