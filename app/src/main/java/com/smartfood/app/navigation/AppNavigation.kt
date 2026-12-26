@@ -82,6 +82,7 @@ import com.smartfood.app.screens.library.FoodLibraryPage
 import com.smartfood.app.screens.meals.AddMealPage
 import com.smartfood.app.screens.meals.MealHistoryPage
 import com.smartfood.app.screens.overview.OverviewPage
+import com.smartfood.app.screens.profile.ProfilePage
 import com.smartfood.app.screens.settings.SettingsPage
 
 private object NavPalette {
@@ -101,6 +102,7 @@ private object Routes {
     const val Analytics = "analytics"
     const val Devices = "devices"
     const val Settings = "settings"
+    const val Profile = "profile"
     const val AddMealArg = "mealType"
     const val AddMealPattern = "add_meal/{$AddMealArg}"
     fun addMeal(mealType: String = "Breakfast") = "add_meal/$mealType"
@@ -270,7 +272,10 @@ fun AppNavigation() {
                 DeviceManagementPage()
             }
             composable(Routes.Settings) {
-                SettingsPage()
+                SettingsPage(onOpenProfile = { navController.navigate(Routes.Profile) })
+            }
+            composable(Routes.Profile) {
+                ProfilePage(onBack = { navController.popBackStack() })
             }
             composable(
                 route = Routes.AddMealPattern,
