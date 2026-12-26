@@ -53,6 +53,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -156,7 +157,10 @@ private val navTabs = listOf(
 )
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    themeMode: String = "system",
+    onThemeModeChange: (String) -> Unit = {}
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Routes.Overview
@@ -185,7 +189,7 @@ fun AppNavigation() {
     }
 
     Scaffold(
-        containerColor = NavPalette.CanvasBg,
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             AnimatedVisibility(
                 visible = currentRoute == Routes.Meals,
@@ -272,7 +276,11 @@ fun AppNavigation() {
                 DeviceManagementPage()
             }
             composable(Routes.Settings) {
-                SettingsPage(onOpenProfile = { navController.navigate(Routes.Profile) })
+                SettingsPage(
+                    onOpenProfile = { navController.navigate(Routes.Profile) },
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange
+                )
             }
             composable(Routes.Profile) {
                 ProfilePage(onBack = { navController.popBackStack() })
