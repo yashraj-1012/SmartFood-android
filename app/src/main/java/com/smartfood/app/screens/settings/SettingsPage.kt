@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -58,13 +59,10 @@ private object SettingsPalette {
 }
 
 @Composable
-fun SettingsPage(
-    onOpenProfile: () -> Unit = {},
-    themeMode: String = "system",
-    onThemeModeChange: (String) -> Unit = {}
-) {
+fun SettingsPage(onOpenProfile: () -> Unit = {}) {
     var mealReminders by remember { mutableStateOf(true) }
     var weeklySummary by remember { mutableStateOf(false) }
+    var darkAppearance by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -103,20 +101,7 @@ fun SettingsPage(
         Spacer(Modifier.height(9.dp))
         SettingsToggleRow(Icons.Outlined.Notifications, "Meal reminders", "Get a nudge to log your meals.", mealReminders) { mealReminders = it }
         SettingsToggleRow(Icons.Outlined.Flag, "Weekly nutrition summary", "Review your nutrition week at a glance.", weeklySummary) { weeklySummary = it }
-        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            Text("Appearance", color = SettingsPalette.Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text("Choose how SmartFood looks on this device.", color = SettingsPalette.Muted, fontSize = 10.sp)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (value, label) ->
-                    androidx.compose.material3.FilterChip(
-                        selected = themeMode == value,
-                        onClick = { onThemeModeChange(value) },
-                        label = { Text(label, fontSize = 11.sp) }
-                    )
-                }
-            }
-        }
+        SettingsToggleRow(Icons.Outlined.DarkMode, "Dark appearance", "Use a darker app color scheme.", darkAppearance) { darkAppearance = it }
 
         Spacer(Modifier.height(20.dp))
         SettingsSectionTitle("App & data")
@@ -134,7 +119,7 @@ fun SettingsPage(
             Column(Modifier.padding(16.dp)) {
                 Text("Settings preview", color = SettingsPalette.Forest, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Spacer(Modifier.height(4.dp))
-                Text("Appearance is saved on this device. Notification scheduling and the remaining preference controls will be connected in a later development step.", color = SettingsPalette.Green, fontSize = 11.sp, lineHeight = 17.sp)
+                Text("Preference switches are local UI state for now. Notification scheduling, profile editing, privacy controls and persistent settings will be connected in a later development step.", color = SettingsPalette.Green, fontSize = 11.sp, lineHeight = 17.sp)
             }
         }
         Spacer(Modifier.height(20.dp))
