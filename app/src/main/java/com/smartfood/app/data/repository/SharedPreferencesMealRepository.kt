@@ -7,12 +7,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
-interface MealRepository {
-    fun getMeals(): List<Meal>
-    fun addMeal(meal: Meal)
-    fun deleteMeal(mealId: String)
-}
-
 /**
  * Device-local meal storage. A Room-backed implementation can replace this
  * without changing the UI contract when the app grows.
