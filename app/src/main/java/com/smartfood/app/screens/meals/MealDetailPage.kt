@@ -44,15 +44,15 @@ fun MealDetailPage(meal: Meal?, onBack: () -> Unit = {}, onDelete: () -> Unit = 
                     meal.foods.forEach { food ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(food.name, color = DetailForest, fontWeight = FontWeight.Medium)
-                            Text("${food.caloriesPerServing} kcal", color = DetailMuted)
+                            Text("${food.caloriesPerServing * food.servings} kcal", color = DetailMuted)
                         }
                     }
                 }
             }
-            val calories = meal.foods.sumOf { it.caloriesPerServing }
-            val protein = meal.foods.sumOf { it.proteinGrams }
-            val carbs = meal.foods.sumOf { it.carbsGrams }
-            val fat = meal.foods.sumOf { it.fatGrams }
+            val calories = meal.foods.sumOf { it.caloriesPerServing * it.servings }
+            val protein = meal.foods.sumOf { it.proteinGrams * it.servings }
+            val carbs = meal.foods.sumOf { it.carbsGrams * it.servings }
+            val fat = meal.foods.sumOf { it.fatGrams * it.servings }
             Surface(Modifier.fillMaxWidth(), color = DetailForest, shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Nutrition", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
