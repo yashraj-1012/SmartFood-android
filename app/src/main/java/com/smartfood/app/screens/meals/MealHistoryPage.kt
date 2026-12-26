@@ -175,7 +175,9 @@ fun MealHistoryPage(
             // 2. Full-Width 7-Day Calendar Strip
             item {
                 WeekCalendarStrip(
+                    weekDays = weekDays,
                     selectedDate = selectedDate,
+                    loggedDates = loggedMeals.map { it.loggedAt.atZone(ZoneId.systemDefault()).toLocalDate() }.toSet(),
                     onSelectDate = { selectedDate = it }
                 )
             }
@@ -257,7 +259,9 @@ fun MealHistoryPage(
 
 @Composable
 private fun WeekCalendarStrip(
+    weekDays: List<LocalDate>,
     selectedDate: String,
+    loggedDates: Set<LocalDate>,
     onSelectDate: (String) -> Unit
 ) {
     Surface(
@@ -272,9 +276,11 @@ private fun WeekCalendarStrip(
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            weekDays.forEach { (day, date) ->
+            weekDays.forEach { dateValue ->
+                val day = dateValue.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))
+                val date = dateValue.dayOfMonth.toString()
                 val selected = date == selectedDate
-                val hasLogs = date.toInt() <= 25
+                val hasLogs = dateValue in loggedDates
                 val bgColor by animateColorAsState(
                     targetValue = if (selected) MealsTokens.ForestInk else Color.Transparent,
                     label = "day_bg_$date"
