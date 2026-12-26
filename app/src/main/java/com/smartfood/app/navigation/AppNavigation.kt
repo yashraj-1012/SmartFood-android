@@ -1,18 +1,18 @@
 package com.smartfood.app.navigation
-
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -22,18 +22,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Home
@@ -48,8 +49,6 @@ import androidx.compose.material.icons.rounded.InsertChart
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -66,6 +65,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,18 +91,17 @@ import com.smartfood.app.screens.meals.MealHistoryPage
 import com.smartfood.app.screens.overview.OverviewPage
 import com.smartfood.app.screens.profile.ProfilePage
 import com.smartfood.app.screens.settings.SettingsPage
-
 private object NavPalette {
-    val CanvasBg = Color(0xFFF5EFE6)
-    val BarLinen = Color(0xFFFFFCF7)
-    val BarBorder = Color(0xFFE7DEC9)
-    val ForestDeep = Color(0xFF17382B)
-    val ForestPillBorder = Color(0xFF2B5B46)
-    val LimeGlow = Color(0xFFA8E063)
+    val CanvasBg = Color(0xFFF6F2EA)
+    val DockSurface = Color(0xFFFFFDF9)
+    val DockBorder = Color(0xFFE6DEC9)
+    val ForestDeep = Color(0xFF153326)
+    val ForestRing = Color(0xFF285540)
+    val LimeAccent = Color(0xFFA6E064)
     val Terracotta = Color(0xFFD65A47)
-    val InkMuted = Color(0xFF6B7066)
+    val TerracottaBorder = Color(0x33FFFFFF)
+    val InkMuted = Color(0xFF676E64)
 }
-
 private object Routes {
     const val Overview = "overview"
     const val Meals = "meals"
@@ -109,7 +114,6 @@ private object Routes {
     const val AddMealPattern = "add_meal/{$AddMealArg}"
     fun addMeal(mealType: String = "Breakfast") = "add_meal/$mealType"
 }
-
 @Immutable
 private data class NavTab(
     val route: String,
@@ -117,7 +121,6 @@ private data class NavTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 )
-
 private val navTabs = listOf(
     NavTab(
         route = Routes.Overview,
@@ -156,14 +159,14 @@ private val navTabs = listOf(
         unselectedIcon = Icons.Outlined.Settings
     )
 )
-
+private val tabIndexByRoute: Map<String, Int> =
+    navTabs.mapIndexed { index, tab -> tab.route to index }.toMap()
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Routes.Overview
     val showBottomChrome = currentRoute != Routes.AddMealPattern && currentRoute != Routes.Profile
-
     val navigateToTab = remember(navController) {
         { route: String ->
             if (navController.currentDestination?.route != route) {
@@ -177,7 +180,6 @@ fun AppNavigation() {
             }
         }
     }
-
     val openAddMeal = remember(navController) {
         { mealType: String ->
             navController.navigate(Routes.addMeal(mealType)) {
@@ -185,7 +187,6 @@ fun AppNavigation() {
             }
         }
     }
-
     val openProfile = remember(navController) {
         {
             navController.navigate(Routes.Profile) {
@@ -193,55 +194,39 @@ fun AppNavigation() {
             }
         }
     }
-
     Scaffold(
         containerColor = NavPalette.CanvasBg,
         floatingActionButton = {
             AnimatedVisibility(
                 visible = currentRoute == Routes.Meals,
-                enter = fadeIn(tween(150)) + scaleIn(
-                    initialScale = 0.88f,
-                    animationSpec = tween(180, easing = FastOutSlowInEasing)
+                enter = fadeIn(tween(180)) + scaleIn(
+                    initialScale = 0.86f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    )
                 ),
-                exit = fadeOut(tween(110)) + scaleOut(
+                exit = fadeOut(tween(120)) + scaleOut(
                     targetScale = 0.88f,
-                    animationSpec = tween(110)
+                    animationSpec = tween(120)
                 )
             ) {
-                ExtendedFloatingActionButton(
-                    onClick = { openAddMeal("Snack") },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = "Log Meal",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.2.sp
-                        )
-                    },
-                    containerColor = NavPalette.Terracotta,
-                    contentColor = Color.White,
-                    shape = RoundedCornerShape(18.dp),
-                    elevation = FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 6.dp,
-                        pressedElevation = 2.dp
-                    )
-                )
+                LogMealActionPill(onClick = { openAddMeal("Snack") })
             }
         },
         bottomBar = {
             AnimatedVisibility(
                 visible = showBottomChrome,
-                enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
-                exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 }
+                enter = fadeIn(tween(200)) + slideInVertically(
+                    animationSpec = tween(220, easing = FastOutSlowInEasing),
+                    initialOffsetY = { it / 2 }
+                ),
+                exit = fadeOut(tween(140)) + slideOutVertically(
+                    animationSpec = tween(160, easing = FastOutSlowInEasing),
+                    targetOffsetY = { it / 2 }
+                )
             ) {
-                FloatingBottomBar(
+                FloatingNavDock(
                     tabs = navTabs,
                     currentRoute = currentRoute,
                     onTabSelected = navigateToTab
@@ -252,10 +237,58 @@ fun AppNavigation() {
         NavHost(
             navController = navController,
             startDestination = Routes.Overview,
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None },
+            enterTransition = {
+                val fromIndex = tabIndexByRoute[initialState.destination.route]
+                val toIndex = tabIndexByRoute[targetState.destination.route]
+                if (fromIndex != null && toIndex != null && fromIndex != toIndex) {
+                    val direction = if (toIndex > fromIndex) 1 else -1
+                    slideInHorizontally(
+                        animationSpec = tween(240, easing = FastOutSlowInEasing),
+                        initialOffsetX = { fullWidth -> (fullWidth * 0.06f * direction).toInt() }
+                    ) + fadeIn(tween(200))
+                } else {
+                    fadeIn(tween(180))
+                }
+            },
+            exitTransition = {
+                val fromIndex = tabIndexByRoute[initialState.destination.route]
+                val toIndex = tabIndexByRoute[targetState.destination.route]
+                if (fromIndex != null && toIndex != null && fromIndex != toIndex) {
+                    val direction = if (toIndex > fromIndex) -1 else 1
+                    slideOutHorizontally(
+                        animationSpec = tween(200, easing = FastOutSlowInEasing),
+                        targetOffsetX = { fullWidth -> (fullWidth * 0.06f * direction).toInt() }
+                    ) + fadeOut(tween(150))
+                } else {
+                    fadeOut(tween(140))
+                }
+            },
+            popEnterTransition = {
+                val fromIndex = tabIndexByRoute[initialState.destination.route]
+                val toIndex = tabIndexByRoute[targetState.destination.route]
+                if (fromIndex != null && toIndex != null && fromIndex != toIndex) {
+                    val direction = if (toIndex > fromIndex) 1 else -1
+                    slideInHorizontally(
+                        animationSpec = tween(240, easing = FastOutSlowInEasing),
+                        initialOffsetX = { fullWidth -> (fullWidth * 0.06f * direction).toInt() }
+                    ) + fadeIn(tween(200))
+                } else {
+                    fadeIn(tween(180))
+                }
+            },
+            popExitTransition = {
+                val fromIndex = tabIndexByRoute[initialState.destination.route]
+                val toIndex = tabIndexByRoute[targetState.destination.route]
+                if (fromIndex != null && toIndex != null && fromIndex != toIndex) {
+                    val direction = if (toIndex > fromIndex) -1 else 1
+                    slideOutHorizontally(
+                        animationSpec = tween(200, easing = FastOutSlowInEasing),
+                        targetOffsetX = { fullWidth -> (fullWidth * 0.06f * direction).toInt() }
+                    ) + fadeOut(tween(150))
+                } else {
+                    fadeOut(tween(140))
+                }
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -287,27 +320,27 @@ fun AppNavigation() {
                 route = Routes.Profile,
                 enterTransition = {
                     slideInHorizontally(
-                        animationSpec = tween(220, easing = FastOutSlowInEasing),
-                        initialOffsetX = { fullWidth -> fullWidth / 6 }
-                    ) + fadeIn(tween(180))
+                        animationSpec = tween(260, easing = FastOutSlowInEasing),
+                        initialOffsetX = { fullWidth -> fullWidth / 5 }
+                    ) + fadeIn(tween(200))
                 },
                 exitTransition = {
                     slideOutHorizontally(
-                        animationSpec = tween(180, easing = FastOutSlowInEasing),
-                        targetOffsetX = { fullWidth -> -fullWidth / 16 }
-                    ) + fadeOut(tween(140))
+                        animationSpec = tween(200, easing = FastOutSlowInEasing),
+                        targetOffsetX = { fullWidth -> -fullWidth / 12 }
+                    ) + fadeOut(tween(150))
                 },
                 popEnterTransition = {
                     slideInHorizontally(
-                        animationSpec = tween(200, easing = FastOutSlowInEasing),
-                        initialOffsetX = { fullWidth -> -fullWidth / 16 }
-                    ) + fadeIn(tween(160))
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        initialOffsetX = { fullWidth -> -fullWidth / 12 }
+                    ) + fadeIn(tween(180))
                 },
                 popExitTransition = {
                     slideOutHorizontally(
-                        animationSpec = tween(200, easing = FastOutSlowInEasing),
-                        targetOffsetX = { fullWidth -> fullWidth / 6 }
-                    ) + fadeOut(tween(160))
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        targetOffsetX = { fullWidth -> fullWidth / 5 }
+                    ) + fadeOut(tween(180))
                 }
             ) {
                 ProfilePage(onBack = { navController.popBackStack() })
@@ -321,28 +354,22 @@ fun AppNavigation() {
                     }
                 ),
                 enterTransition = {
-                    slideInHorizontally(
-                        animationSpec = tween(220, easing = FastOutSlowInEasing),
-                        initialOffsetX = { fullWidth -> fullWidth / 6 }
-                    ) + fadeIn(tween(180))
+                    slideInVertically(
+                        animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        initialOffsetY = { fullHeight -> fullHeight / 5 }
+                    ) + fadeIn(tween(220))
                 },
                 exitTransition = {
-                    slideOutHorizontally(
-                        animationSpec = tween(180, easing = FastOutSlowInEasing),
-                        targetOffsetX = { fullWidth -> -fullWidth / 16 }
-                    ) + fadeOut(tween(140))
+                    fadeOut(tween(160))
                 },
                 popEnterTransition = {
-                    slideInHorizontally(
-                        animationSpec = tween(200, easing = FastOutSlowInEasing),
-                        initialOffsetX = { fullWidth -> -fullWidth / 16 }
-                    ) + fadeIn(tween(160))
+                    fadeIn(tween(180))
                 },
                 popExitTransition = {
-                    slideOutHorizontally(
-                        animationSpec = tween(200, easing = FastOutSlowInEasing),
-                        targetOffsetX = { fullWidth -> fullWidth / 6 }
-                    ) + fadeOut(tween(160))
+                    slideOutVertically(
+                        animationSpec = tween(240, easing = FastOutSlowInEasing),
+                        targetOffsetY = { fullHeight -> fullHeight / 5 }
+                    ) + fadeOut(tween(180))
                 }
             ) { entry ->
                 val initialMealType = entry.arguments?.getString(Routes.AddMealArg) ?: "Breakfast"
@@ -357,57 +384,123 @@ fun AppNavigation() {
         }
     }
 }
-
 @Composable
-private fun FloatingBottomBar(
+private fun LogMealActionPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.94f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "fab_press_scale"
+    )
+    Surface(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
+            ),
+        shape = CircleShape,
+        color = NavPalette.Terracotta,
+        border = BorderStroke(1.dp, NavPalette.TerracottaBorder),
+        shadowElevation = 8.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 10.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Log Meal",
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.15.sp
+            )
+        }
+    }
+}
+@Composable
+private fun FloatingNavDock(
     tabs: List<NavTab>,
     currentRoute: String,
     onTabSelected: (String) -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     val fadeBrush = remember {
         Brush.verticalGradient(
             colors = listOf(
                 Color.Transparent,
-                NavPalette.CanvasBg.copy(alpha = 0.92f),
+                NavPalette.CanvasBg.copy(alpha = 0.88f),
                 NavPalette.CanvasBg
             )
         )
     }
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(fadeBrush)
             .navigationBarsPadding()
-            .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = NavPalette.BarLinen,
-            border = BorderStroke(1.dp, NavPalette.BarBorder),
-            shadowElevation = 8.dp,
-            tonalElevation = 1.dp
+            shape = CircleShape,
+            color = NavPalette.DockSurface,
+            border = BorderStroke(1.dp, NavPalette.DockBorder),
+            shadowElevation = 10.dp,
+            tonalElevation = 0.dp
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { tab ->
                     key(tab.route) {
                         val isSelected = currentRoute == tab.route
                         val onClick = remember(tab.route, onTabSelected) {
-                            { onTabSelected(tab.route) }
+                            {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onTabSelected(tab.route)
+                            }
                         }
-                        FloatingNavItem(
+                        DockNavItem(
                             tab = tab,
                             isSelected = isSelected,
-                            onClick = onClick,
-                            modifier = Modifier.weight(1f)
+                            onClick = onClick
                         )
                     }
                 }
@@ -415,80 +508,106 @@ private fun FloatingBottomBar(
         }
     }
 }
-
 @Composable
-private fun FloatingNavItem(
+private fun DockNavItem(
     tab: NavTab,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val pillShape = RoundedCornerShape(22.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     val containerColor by animateColorAsState(
         targetValue = if (isSelected) NavPalette.ForestDeep else Color.Transparent,
-        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
-        label = "nav_container"
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        label = "dock_container"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) NavPalette.ForestPillBorder else Color.Transparent,
-        animationSpec = tween(durationMillis = 150),
-        label = "nav_border"
+        targetValue = if (isSelected) NavPalette.ForestRing else Color.Transparent,
+        animationSpec = tween(durationMillis = 200),
+        label = "dock_border"
     )
-    val iconColor by animateColorAsState(
-        targetValue = if (isSelected) NavPalette.LimeGlow else NavPalette.InkMuted,
-        animationSpec = tween(durationMillis = 150),
-        label = "nav_icon"
+    val iconTint by animateColorAsState(
+        targetValue = if (isSelected) NavPalette.LimeAccent else NavPalette.InkMuted,
+        animationSpec = tween(durationMillis = 180),
+        label = "dock_icon"
     )
-    val labelColor by animateColorAsState(
-        targetValue = if (isSelected) Color.White else NavPalette.InkMuted,
-        animationSpec = tween(durationMillis = 150),
-        label = "nav_label"
-    )
-    val iconScale by animateFloatAsState(
-        targetValue = if (isSelected) 1.07f else 1f,
+    val pressScale by animateFloatAsState(
+        targetValue = when {
+            isPressed -> 0.92f
+            isSelected -> 1.02f
+            else -> 1f
+        },
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
         ),
-        label = "nav_icon_scale"
+        label = "dock_scale"
     )
-
-    Column(
+    Row(
         modifier = modifier
-            .clip(pillShape)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .semantics {
+                role = Role.Tab
+                selected = isSelected
+                contentDescription = tab.label
+            }
+            .clip(CircleShape)
             .background(containerColor)
-            .border(1.dp, borderColor, pillShape)
+            .border(1.dp, borderColor, CircleShape)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
             )
-            .padding(vertical = 9.dp, horizontal = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+            .defaultMinSize(minWidth = 40.dp, minHeight = 42.dp)
+            .padding(
+                horizontal = if (isSelected) 14.dp else 10.dp,
+                vertical = 10.dp
+            ),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-            contentDescription = tab.label,
-            tint = iconColor,
-            modifier = Modifier
-                .size(19.dp)
-                .graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
-                }
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(20.dp)
         )
-        Spacer(Modifier.height(3.dp))
-        Text(
-            text = tab.label,
-            color = labelColor,
-            fontSize = 9.sp,
-            lineHeight = 11.sp,
-            letterSpacing = 0.1.sp,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-        )
+        AnimatedVisibility(
+            visible = isSelected,
+            enter = fadeIn(tween(180)) + expandHorizontally(
+                animationSpec = tween(200, easing = FastOutSlowInEasing),
+                expandFrom = Alignment.Start
+            ),
+            exit = fadeOut(tween(100)) + shrinkHorizontally(
+                animationSpec = tween(160, easing = FastOutSlowInEasing),
+                shrinkTowards = Alignment.Start
+            )
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = tab.label,
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    letterSpacing = 0.1.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
     }
 }
