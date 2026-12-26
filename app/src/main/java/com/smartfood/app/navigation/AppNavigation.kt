@@ -322,7 +322,8 @@ fun AppNavigation() {
             composable(Routes.Meals) {
                 MealHistoryPage(
                     loggedMeals = loggedMeals,
-                    onMealClick = openMealDetail
+                    onMealClick = openMealDetail,
+                    onAddMeal = { openAddMeal("Breakfast") }
                 )
             }
             composable(
