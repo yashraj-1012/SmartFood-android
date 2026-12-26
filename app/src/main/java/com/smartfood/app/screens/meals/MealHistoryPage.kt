@@ -72,7 +72,7 @@ private data class MealEntry(
     val dayOfMonth: String
 )
 
-private val filterOptions = listOf("All", "Breakfast", "Lunch", "Snack")
+private val filterOptions = listOf("All", "Breakfast", "Lunch", "Dinner", "Snack")
 
 @Composable
 fun MealHistoryPage(
