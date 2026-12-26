@@ -1,14 +1,22 @@
 package com.smartfood.app.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,46 +32,53 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.InsertChart
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.InsertChart
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.RestaurantMenu
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.smartfood.app.screens.meals.AddMealPage
-import com.smartfood.app.screens.meals.MealHistoryPage
-import com.smartfood.app.screens.library.FoodLibraryPage
 import com.smartfood.app.screens.analytics.AnalyticsPage
 import com.smartfood.app.screens.devices.DeviceManagementPage
+import com.smartfood.app.screens.library.FoodLibraryPage
+import com.smartfood.app.screens.meals.AddMealPage
+import com.smartfood.app.screens.meals.MealHistoryPage
 import com.smartfood.app.screens.overview.OverviewPage
 
 private object NavPalette {
@@ -87,6 +102,7 @@ private object Routes {
     fun addMeal(mealType: String = "Breakfast") = "add_meal/$mealType"
 }
 
+@Immutable
 private data class NavTab(
     val route: String,
     val label: String,
@@ -106,24 +122,23 @@ private val navTabs = listOf(
         label = "Meals",
         selectedIcon = Icons.Rounded.RestaurantMenu,
         unselectedIcon = Icons.Outlined.RestaurantMenu
-    )
-,
+    ),
     NavTab(
         route = Routes.Library,
         label = "Library",
-        selectedIcon = Icons.Outlined.MenuBook,
+        selectedIcon = Icons.Rounded.MenuBook,
         unselectedIcon = Icons.Outlined.MenuBook
     ),
     NavTab(
         route = Routes.Analytics,
         label = "Analytics",
-        selectedIcon = Icons.Outlined.InsertChart,
+        selectedIcon = Icons.Rounded.InsertChart,
         unselectedIcon = Icons.Outlined.InsertChart
     ),
     NavTab(
         route = Routes.Devices,
         label = "Device",
-        selectedIcon = Icons.Outlined.CameraAlt,
+        selectedIcon = Icons.Rounded.CameraAlt,
         unselectedIcon = Icons.Outlined.CameraAlt
     )
 )
@@ -135,21 +150,25 @@ fun AppNavigation() {
     val currentRoute = backStackEntry?.destination?.route ?: Routes.Overview
     val showBottomChrome = currentRoute != Routes.AddMealPattern
 
-    val navigateToTab: (String) -> Unit = { route ->
-        if (currentRoute != route) {
-            navController.navigate(route) {
-                popUpTo(navController.graph.startDestinationId) {
-                    saveState = true
+    val navigateToTab = remember(navController) {
+        { route: String ->
+            if (navController.currentDestination?.route != route) {
+                navController.navigate(route) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
                 }
-                launchSingleTop = true
-                restoreState = true
             }
         }
     }
 
-    val openAddMeal: (String) -> Unit = { mealType ->
-        navController.navigate(Routes.addMeal(mealType)) {
-            launchSingleTop = true
+    val openAddMeal = remember(navController) {
+        { mealType: String ->
+            navController.navigate(Routes.addMeal(mealType)) {
+                launchSingleTop = true
+            }
         }
     }
 
@@ -158,29 +177,47 @@ fun AppNavigation() {
         floatingActionButton = {
             AnimatedVisibility(
                 visible = currentRoute == Routes.Meals,
-                enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
-                exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 2 }
+                enter = fadeIn(tween(150)) + scaleIn(
+                    initialScale = 0.88f,
+                    animationSpec = tween(180, easing = FastOutSlowInEasing)
+                ),
+                exit = fadeOut(tween(110)) + scaleOut(
+                    targetScale = 0.88f,
+                    animationSpec = tween(110)
+                )
             ) {
-                FloatingActionButton(
+                ExtendedFloatingActionButton(
                     onClick = { openAddMeal("Snack") },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = "Log Meal",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.2.sp
+                        )
+                    },
                     containerColor = NavPalette.Terracotta,
                     contentColor = Color.White,
-                    shape = RoundedCornerShape(20.dp),
-                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "Add meal",
-                        modifier = Modifier.size(24.dp)
+                    shape = RoundedCornerShape(18.dp),
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 6.dp,
+                        pressedElevation = 2.dp
                     )
-                }
+                )
             }
         },
         bottomBar = {
             AnimatedVisibility(
                 visible = showBottomChrome,
-                enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it },
-                exit = fadeOut(tween(160)) + slideOutVertically(tween(160)) { it }
+                enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 2 },
+                exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 2 }
             ) {
                 FloatingBottomBar(
                     tabs = navTabs,
@@ -193,34 +230,11 @@ fun AppNavigation() {
         NavHost(
             navController = navController,
             startDestination = Routes.Overview,
-            enterTransition = {
-                fadeIn(animationSpec = tween(260)) +
-                    slideInHorizontally(
-                        animationSpec = tween(260),
-                        initialOffsetX = { fullWidth -> fullWidth / 14 }
-                    )
-            },
-            exitTransition = {
-                fadeOut(animationSpec = tween(180)) +
-                    slideOutHorizontally(
-                        animationSpec = tween(180),
-                        targetOffsetX = { fullWidth -> -fullWidth / 24 }
-                    )
-            },
-            popEnterTransition = {
-                fadeIn(animationSpec = tween(260)) +
-                    slideInHorizontally(
-                        animationSpec = tween(260),
-                        initialOffsetX = { fullWidth -> -fullWidth / 24 }
-                    )
-            },
-            popExitTransition = {
-                fadeOut(animationSpec = tween(180)) +
-                    slideOutHorizontally(
-                        animationSpec = tween(180),
-                        targetOffsetX = { fullWidth -> fullWidth / 14 }
-                    )
-            },
+            // Instant swap on peer tabs eliminates double-frame lag from overlapping fades
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -228,12 +242,12 @@ fun AppNavigation() {
             composable(Routes.Overview) {
                 OverviewPage(
                     onViewAllMeals = { navigateToTab(Routes.Meals) },
-                    onMealClick = { mealTitle -> openAddMeal(mealTitle) }
+                    onMealClick = openAddMeal
                 )
             }
             composable(Routes.Meals) {
                 MealHistoryPage(
-                    onMealClick = { mealTitle -> openAddMeal(mealTitle) }
+                    onMealClick = openAddMeal
                 )
             }
             composable(Routes.Library) {
@@ -252,14 +266,38 @@ fun AppNavigation() {
                         type = NavType.StringType
                         defaultValue = "Breakfast"
                     }
-                )
+                ),
+                // Keep smooth horizontal slide strictly for the AddMeal drill-down
+                enterTransition = {
+                    slideInHorizontally(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        initialOffsetX = { fullWidth -> fullWidth / 6 }
+                    ) + fadeIn(tween(180))
+                },
+                exitTransition = {
+                    slideOutHorizontally(
+                        animationSpec = tween(180, easing = FastOutSlowInEasing),
+                        targetOffsetX = { fullWidth -> -fullWidth / 16 }
+                    ) + fadeOut(tween(140))
+                },
+                popEnterTransition = {
+                    slideInHorizontally(
+                        animationSpec = tween(200, easing = FastOutSlowInEasing),
+                        initialOffsetX = { fullWidth -> -fullWidth / 16 }
+                    ) + fadeIn(tween(160))
+                },
+                popExitTransition = {
+                    slideOutHorizontally(
+                        animationSpec = tween(200, easing = FastOutSlowInEasing),
+                        targetOffsetX = { fullWidth -> fullWidth / 6 }
+                    ) + fadeOut(tween(160))
+                }
             ) { entry ->
                 val initialMealType = entry.arguments?.getString(Routes.AddMealArg) ?: "Breakfast"
                 AddMealPage(
                     initialMealType = initialMealType,
                     onBack = { navController.popBackStack() },
                     onSaveMeal = { _ ->
-                        // TODO: Persist draft in ViewModel / Room before popping
                         navController.popBackStack()
                     }
                 )
@@ -274,35 +312,53 @@ private fun FloatingBottomBar(
     currentRoute: String,
     onTabSelected: (String) -> Unit
 ) {
+    // Remembered gradient avoids reallocating Brush on every recomposition
+    val fadeBrush = remember {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.Transparent,
+                NavPalette.CanvasBg.copy(alpha = 0.9f),
+                NavPalette.CanvasBg
+            )
+        )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .background(fadeBrush)
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(30.dp),
             color = NavPalette.BarLinen,
             border = BorderStroke(1.dp, NavPalette.BarBorder),
-            shadowElevation = 6.dp
+            shadowElevation = 8.dp,
+            tonalElevation = 1.dp
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 5.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { tab ->
-                    val isSelected = currentRoute == tab.route
-                    FloatingNavItem(
-                        tab = tab,
-                        isSelected = isSelected,
-                        onClick = { onTabSelected(tab.route) },
-                        modifier = Modifier.weight(1f)
-                    )
+                    key(tab.route) {
+                        val isSelected = currentRoute == tab.route
+                        val onClick = remember(tab.route, onTabSelected) {
+                            { onTabSelected(tab.route) }
+                        }
+                        FloatingNavItem(
+                            tab = tab,
+                            isSelected = isSelected,
+                            onClick = onClick,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
@@ -318,30 +374,38 @@ private fun FloatingNavItem(
 ) {
     val containerColor by animateColorAsState(
         targetValue = if (isSelected) NavPalette.ForestDeep else Color.Transparent,
-        animationSpec = tween(durationMillis = 220),
+        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
         label = "nav_container"
     )
     val iconColor by animateColorAsState(
         targetValue = if (isSelected) NavPalette.LimeGlow else NavPalette.InkMuted,
-        animationSpec = tween(durationMillis = 220),
+        animationSpec = tween(durationMillis = 150),
         label = "nav_icon"
     )
     val labelColor by animateColorAsState(
         targetValue = if (isSelected) Color.White else NavPalette.InkMuted,
-        animationSpec = tween(durationMillis = 220),
+        animationSpec = tween(durationMillis = 150),
         label = "nav_label"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (isSelected) 1.08f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "nav_icon_scale"
     )
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(containerColor)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = NavPalette.ForestDeep),
+                indication = null,
                 onClick = onClick
             )
-            .padding(vertical = 12.dp, horizontal = 6.dp),
+            .padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -349,13 +413,22 @@ private fun FloatingNavItem(
             imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
             contentDescription = tab.label,
             tint = iconColor,
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier
+                .size(20.dp)
+                .graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                }
         )
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = tab.label,
             color = labelColor,
-            fontSize = 9.sp,
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            letterSpacing = 0.2.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
         )
     }
