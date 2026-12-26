@@ -96,10 +96,10 @@ fun MealHistoryPage(
 
     val mealEntries = remember(loggedMeals) {
         loggedMeals.sortedBy { it.loggedAt }.map { meal ->
-            val calories = meal.foods.sumOf { it.caloriesPerServing }
-            val protein = meal.foods.sumOf { it.proteinGrams }.roundToInt()
-            val carbs = meal.foods.sumOf { it.carbsGrams }.roundToInt()
-            val fat = meal.foods.sumOf { it.fatGrams }.roundToInt()
+            val calories = meal.foods.sumOf { it.caloriesPerServing * it.servings }
+            val protein = meal.foods.sumOf { it.proteinGrams * it.servings }.roundToInt()
+            val carbs = meal.foods.sumOf { it.carbsGrams * it.servings }.roundToInt()
+            val fat = meal.foods.sumOf { it.fatGrams * it.servings }.roundToInt()
             val time = meal.loggedAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("hh:mm a", Locale.getDefault()))
             val localDate = meal.loggedAt.atZone(ZoneId.systemDefault()).toLocalDate()
             MealEntry(meal.id, meal.name, meal.foods.joinToString { it.name }, time, calories, protein, carbs, fat,
