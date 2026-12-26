@@ -125,10 +125,10 @@ fun OverviewPage(
     val todayMeals = remember(loggedMeals, today) {
         loggedMeals.filter { it.loggedAt.atZone(ZoneId.systemDefault()).toLocalDate() == today }
     }
-    val eatenCalories = todayMeals.sumOf { meal -> meal.foods.sumOf { it.caloriesPerServing } }
-    val carbs = todayMeals.sumOf { meal -> meal.foods.sumOf { it.carbsGrams } }.roundToInt()
-    val protein = todayMeals.sumOf { meal -> meal.foods.sumOf { it.proteinGrams } }.roundToInt()
-    val fat = todayMeals.sumOf { meal -> meal.foods.sumOf { it.fatGrams } }.roundToInt()
+    val eatenCalories = todayMeals.sumOf { meal -> meal.foods.sumOf { it.caloriesPerServing * it.servings } }
+    val carbs = todayMeals.sumOf { meal -> meal.foods.sumOf { it.carbsGrams * it.servings } }.roundToInt()
+    val protein = todayMeals.sumOf { meal -> meal.foods.sumOf { it.proteinGrams * it.servings } }.roundToInt()
+    val fat = todayMeals.sumOf { meal -> meal.foods.sumOf { it.fatGrams * it.servings } }.roundToInt()
     val macros = listOf(
         MacroSpec("carbs", "Carbs", carbs, 220, carbs * 4, NourishTokens.Carbs),
         MacroSpec("protein", "Protein", protein, 75, protein * 4, NourishTokens.Protein),
@@ -140,7 +140,7 @@ fun OverviewPage(
                 title = meal.name,
                 description = meal.foods.joinToString { it.name },
                 time = meal.loggedAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("hh:mm a", Locale.getDefault())),
-                caloriesLabel = "${meal.foods.sumOf { it.caloriesPerServing}} kcal",
+                caloriesLabel = "${meal.foods.sumOf { it.caloriesPerServing * it.servings }} kcal",
                 isLogged = true,
                 accent = when (meal.name.lowercase()) {
                     "breakfast" -> NourishTokens.Carbs
