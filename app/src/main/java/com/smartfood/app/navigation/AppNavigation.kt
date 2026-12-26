@@ -2,7 +2,6 @@ package com.smartfood.app.navigation
 
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.smartfood.app.data.model.Food
 import com.smartfood.app.data.model.Meal
@@ -98,6 +97,7 @@ import com.smartfood.app.screens.devices.DeviceManagementPage
 import com.smartfood.app.screens.library.FoodLibraryPage
 import com.smartfood.app.screens.meals.AddMealPage
 import com.smartfood.app.screens.meals.MealHistoryPage
+import com.smartfood.app.screens.meals.MealDetailPage
 import com.smartfood.app.screens.overview.OverviewPage
 import com.smartfood.app.screens.profile.ProfilePage
 import com.smartfood.app.screens.settings.SettingsPage
@@ -120,6 +120,9 @@ private object Routes {
     const val Devices = "devices"
     const val Settings = "settings"
     const val Profile = "profile"
+    const val MealDetailArg = "mealId"
+    const val MealDetailPattern = "meal_detail/{$MealDetailArg}"
+    fun mealDetail(id: String) = "meal_detail/$id"
     const val AddMealArg = "mealType"
     const val AddMealPattern = "add_meal/{$AddMealArg}"
     fun addMeal(mealType: String = "Breakfast") = "add_meal/$mealType"
@@ -179,7 +182,7 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Routes.Overview
-    val showBottomChrome = currentRoute != Routes.AddMealPattern && currentRoute != Routes.Profile
+    val showBottomChrome = currentRoute != Routes.AddMealPattern && currentRoute != Routes.Profile && currentRoute != Routes.MealDetailPattern
     val navigateToTab = remember(navController) {
         { route: String ->
             if (navController.currentDestination?.route != route) {
@@ -199,6 +202,9 @@ fun AppNavigation() {
                 launchSingleTop = true
             }
         }
+    }
+    val openMealDetail = remember(navController) {
+        { mealId: String -> navController.navigate(Routes.mealDetail(mealId)) { launchSingleTop = true } }
     }
     val openProfile = remember(navController) {
         {
@@ -316,9 +322,24 @@ fun AppNavigation() {
             composable(Routes.Meals) {
                 MealHistoryPage(
                     loggedMeals = loggedMeals,
-                    onMealClick = { mealId ->
-                        val mealType = loggedMeals.firstOrNull { it.id == mealId }?.name ?: "Dinner"
-                        openAddMeal(mealType)
+                    onMealClick = openMealDetail
+                )
+            }
+            composable(
+                route = Routes.MealDetailPattern,
+                arguments = listOf(navArgument(Routes.MealDetailArg) { type = NavType.StringType })
+            ) { entry ->
+                val mealId = entry.arguments?.getString(Routes.MealDetailArg)
+                val meal = loggedMeals.firstOrNull { it.id == mealId }
+                MealDetailPage(
+                    meal = meal,
+                    onBack = { navController.popBackStack() },
+                    onDelete = {
+                        if (mealId != null) {
+                            mealRepository.deleteMeal(mealId)
+                            loggedMeals = mealRepository.getMeals()
+                        }
+                        navController.popBackStack()
                     }
                 )
             }
