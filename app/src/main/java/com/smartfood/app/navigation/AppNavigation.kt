@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.InsertChart
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.RestaurantMenu
@@ -62,6 +63,7 @@ import com.smartfood.app.screens.meals.AddMealPage
 import com.smartfood.app.screens.meals.MealHistoryPage
 import com.smartfood.app.screens.library.FoodLibraryPage
 import com.smartfood.app.screens.analytics.AnalyticsPage
+import com.smartfood.app.screens.devices.DeviceManagementPage
 import com.smartfood.app.screens.overview.OverviewPage
 
 private object NavPalette {
@@ -79,6 +81,7 @@ private object Routes {
     const val Meals = "meals"
     const val Library = "library"
     const val Analytics = "analytics"
+    const val Devices = "devices"
     const val AddMealArg = "mealType"
     const val AddMealPattern = "add_meal/{$AddMealArg}"
     fun addMeal(mealType: String = "Breakfast") = "add_meal/$mealType"
@@ -116,6 +119,12 @@ private val navTabs = listOf(
         label = "Analytics",
         selectedIcon = Icons.Outlined.InsertChart,
         unselectedIcon = Icons.Outlined.InsertChart
+    ),
+    NavTab(
+        route = Routes.Devices,
+        label = "Device",
+        selectedIcon = Icons.Outlined.CameraAlt,
+        unselectedIcon = Icons.Outlined.CameraAlt
     )
 )
 
@@ -233,6 +242,9 @@ fun AppNavigation() {
             composable(Routes.Analytics) {
                 AnalyticsPage()
             }
+            composable(Routes.Devices) {
+                DeviceManagementPage()
+            }
             composable(
                 route = Routes.AddMealPattern,
                 arguments = listOf(
@@ -266,7 +278,7 @@ private fun FloatingBottomBar(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -279,8 +291,8 @@ private fun FloatingBottomBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 5.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { tab ->
@@ -343,7 +355,7 @@ private fun FloatingNavItem(
         Text(
             text = tab.label,
             color = labelColor,
-            fontSize = 10.sp,
+            fontSize = 9.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
         )
     }
