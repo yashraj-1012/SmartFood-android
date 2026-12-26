@@ -1,4 +1,5 @@
 name: Android CI
+# Build validation for the active Android feature branch and pull requests.
 
 on:
   push:
