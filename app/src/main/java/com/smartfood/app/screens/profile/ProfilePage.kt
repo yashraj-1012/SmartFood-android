@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -81,16 +82,18 @@ private object ProfilePalette {
 @Composable
 fun ProfilePage(onBack: () -> Unit = {}) {
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val profilePrefs = remember(context) { context.getSharedPreferences("smartfood_profile", android.content.Context.MODE_PRIVATE) }
 
-    var name by rememberSaveable { mutableStateOf("") }
-    var age by rememberSaveable { mutableStateOf("") }
-    var height by rememberSaveable { mutableStateOf("") }
-    var currentWeight by rememberSaveable { mutableStateOf("") }
-    var targetWeight by rememberSaveable { mutableStateOf("") }
-    var calorieGoal by rememberSaveable { mutableStateOf("2000") }
-    var proteinGoal by rememberSaveable { mutableStateOf("100") }
-    var diet by rememberSaveable { mutableStateOf("Vegetarian") }
-    var activity by rememberSaveable { mutableStateOf("Moderate") }
+    var name by rememberSaveable { mutableStateOf(profilePrefs.getString("name", "") ?: "") }
+    var age by rememberSaveable { mutableStateOf(profilePrefs.getString("age", "") ?: "") }
+    var height by rememberSaveable { mutableStateOf(profilePrefs.getString("height", "") ?: "") }
+    var currentWeight by rememberSaveable { mutableStateOf(profilePrefs.getString("currentWeight", "") ?: "") }
+    var targetWeight by rememberSaveable { mutableStateOf(profilePrefs.getString("targetWeight", "") ?: "") }
+    var calorieGoal by rememberSaveable { mutableStateOf(profilePrefs.getString("calorieGoal", "2000") ?: "2000") }
+    var proteinGoal by rememberSaveable { mutableStateOf(profilePrefs.getString("proteinGoal", "100") ?: "100") }
+    var diet by rememberSaveable { mutableStateOf(profilePrefs.getString("diet", "Vegetarian") ?: "Vegetarian") }
+    var activity by rememberSaveable { mutableStateOf(profilePrefs.getString("activity", "Moderate") ?: "Moderate") }
     var saved by rememberSaveable { mutableStateOf(false) }
 
     val bmiText = remember(height, currentWeight) {
@@ -130,6 +133,12 @@ fun ProfilePage(onBack: () -> Unit = {}) {
                 saved = saved,
                 onSave = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    profilePrefs.edit()
+                        .putString("name", name).putString("age", age)
+                        .putString("height", height).putString("currentWeight", currentWeight)
+                        .putString("targetWeight", targetWeight).putString("calorieGoal", calorieGoal)
+                        .putString("proteinGoal", proteinGoal).putString("diet", diet)
+                        .putString("activity", activity).apply()
                     saved = true
                 }
             )
