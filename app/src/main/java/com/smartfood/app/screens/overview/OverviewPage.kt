@@ -61,6 +61,11 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import com.smartfood.app.data.model.Meal
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -105,6 +110,7 @@ private data class MealEntry(
 fun OverviewPage(
     onViewAllMeals: () -> Unit = {},
     onMealClick: (String) -> Unit = {},
+    loggedMeals: List<Meal> = emptyList(),
     contentPadding: PaddingValues = PaddingValues(bottom = 96.dp)
 ) {
     var glassesDrank by remember { mutableIntStateOf(5) }
@@ -114,42 +120,38 @@ fun OverviewPage(
         revealed = true
     }
     val waterGoal = 8
-    val eatenCalories = 840
     val goalCalories = 2000
-    val macros = remember {
-        listOf(
-            MacroSpec("carbs", "Carbs", 128, 220, 128 * 4, NourishTokens.Carbs),
-            MacroSpec("protein", "Protein", 42, 75, 42 * 4, NourishTokens.Protein),
-            MacroSpec("fat", "Fat", 38, 60, 38 * 9, NourishTokens.Fat)
-        )
+    val today = remember { LocalDate.now() }
+    val todayMeals = remember(loggedMeals, today) {
+        loggedMeals.filter { it.loggedAt.atZone(ZoneId.systemDefault()).toLocalDate() == today }
     }
-    val meals = remember {
-        listOf(
+    val eatenCalories = todayMeals.sumOf { meal -> meal.foods.sumOf { it.caloriesPerServing } }
+    val carbs = todayMeals.sumOf { meal -> meal.foods.sumOf { it.carbsGrams } }.roundToInt()
+    val protein = todayMeals.sumOf { meal -> meal.foods.sumOf { it.proteinGrams } }.roundToInt()
+    val fat = todayMeals.sumOf { meal -> meal.foods.sumOf { it.fatGrams } }.roundToInt()
+    val macros = listOf(
+        MacroSpec("carbs", "Carbs", carbs, 220, carbs * 4, NourishTokens.Carbs),
+        MacroSpec("protein", "Protein", protein, 75, protein * 4, NourishTokens.Protein),
+        MacroSpec("fat", "Fat", fat, 60, fat * 9, NourishTokens.Fat)
+    )
+    val meals = remember(todayMeals) {
+        todayMeals.sortedBy { it.loggedAt }.map { meal ->
             MealEntry(
-                title = "Breakfast",
-                description = "Oats, banana & milk",
-                time = "08:30 AM",
-                caloriesLabel = "320 kcal",
+                title = meal.name,
+                description = meal.foods.joinToString { it.name },
+                time = meal.loggedAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("hh:mm a", Locale.getDefault())),
+                caloriesLabel = "${meal.foods.sumOf { it.caloriesPerServing}} kcal",
                 isLogged = true,
-                accent = NourishTokens.Carbs
-            ),
-            MealEntry(
-                title = "Lunch",
-                description = "Roti, dal & mixed vegetables",
-                time = "01:15 PM",
-                caloriesLabel = "520 kcal",
-                isLogged = true,
-                accent = NourishTokens.ForestInk
-            ),
-            MealEntry(
-                title = "Dinner",
-                description = "Tap to record your evening meal",
-                time = "Pending",
-                caloriesLabel = "Log meal",
-                isLogged = false,
-                accent = NourishTokens.Fat
+                accent = when (meal.name.lowercase()) {
+                    "breakfast" -> NourishTokens.Carbs
+                    "lunch" -> NourishTokens.ForestInk
+                    "dinner" -> NourishTokens.Protein
+                    else -> NourishTokens.Fat
+                }
             )
-        )
+        } + listOf(
+            MealEntry("Dinner", "Tap to record your evening meal", "Pending", "Log meal", false, NourishTokens.Fat)
+        ).filterNot { placeholder -> todayMeals.any { it.name.equals(placeholder.title, true) } }
     }
     Box(
         modifier = Modifier
@@ -1212,7 +1214,7 @@ private fun PreviewFootnote() {
         )
         Spacer(Modifier.width(7.dp))
         Text(
-            text = "Sample preview metrics · Connect meal log for live totals",
+            text = "Live totals from your meals logged today",
             color = NourishTokens.InkTertiary,
             fontSize = 11.sp
         )
