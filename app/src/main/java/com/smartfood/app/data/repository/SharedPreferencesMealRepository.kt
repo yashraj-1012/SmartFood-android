@@ -35,7 +35,8 @@ class SharedPreferencesMealRepository(context: Context) : MealRepository {
                                     caloriesPerServing = food.optInt("calories"),
                                     proteinGrams = food.optDouble("protein"),
                                     carbsGrams = food.optDouble("carbs"),
-                                    fatGrams = food.optDouble("fat")
+                                    fatGrams = food.optDouble("fat"),
+                                    servings = food.optInt("servings", 1).coerceAtLeast(1)
                                 )
                             )
                         }
@@ -75,6 +76,7 @@ class SharedPreferencesMealRepository(context: Context) : MealRepository {
                         .put("protein", food.proteinGrams)
                         .put("carbs", food.carbsGrams)
                         .put("fat", food.fatGrams)
+                        .put("servings", food.servings)
                 )
             }
             array.put(
