@@ -99,6 +99,7 @@ private data class MacroSpec(
     val color: Color
 )
 private data class MealEntry(
+    val id: String,
     val title: String,
     val description: String,
     val time: String,
@@ -137,6 +138,7 @@ fun OverviewPage(
     val meals = remember(todayMeals) {
         todayMeals.sortedBy { it.loggedAt }.map { meal ->
             MealEntry(
+                id = meal.id,
                 title = meal.name,
                 description = meal.foods.joinToString { it.name },
                 time = meal.loggedAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("hh:mm a", Locale.getDefault())),
@@ -150,7 +152,7 @@ fun OverviewPage(
                 }
             )
         } + listOf(
-            MealEntry("Dinner", "Tap to record your evening meal", "Pending", "Log meal", false, NourishTokens.Fat)
+            MealEntry("", "Dinner", "Tap to record your evening meal", "Pending", "Log meal", false, NourishTokens.Fat)
         ).filterNot { placeholder -> todayMeals.any { it.name.equals(placeholder.title, true) } }
     }
     Box(
@@ -1028,7 +1030,7 @@ private fun MealTimeline(
                         .padding(bottom = if (isLast) 0.dp else 12.dp)
                 ) {
                     if (meal.isLogged) {
-                        LoggedMealCard(meal = meal, onClick = { onMealClick(meal.title) })
+                        LoggedMealCard(meal = meal, onClick = { onMealClick(if (meal.isLogged) meal.id else meal.title) })
                     } else {
                         UnloggedMealInvitation(meal = meal, onClick = { onMealClick(meal.title) })
                     }
