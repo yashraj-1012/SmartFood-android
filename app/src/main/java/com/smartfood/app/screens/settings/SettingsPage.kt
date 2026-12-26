@@ -101,7 +101,6 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
         Spacer(Modifier.height(9.dp))
         SettingsToggleRow(Icons.Outlined.Notifications, "Meal reminders", "Get a nudge to log your meals.", mealReminders) { mealReminders = it }
         SettingsToggleRow(Icons.Outlined.Flag, "Weekly nutrition summary", "Review your nutrition week at a glance.", weeklySummary) { weeklySummary = it }
-        SettingsToggleRow(Icons.Outlined.DarkMode, "Dark appearance", "Use a darker app color scheme.", darkAppearance) { darkAppearance = it }
 
         Spacer(Modifier.height(20.dp))
         SettingsSectionTitle("App & data")

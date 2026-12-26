@@ -19,6 +19,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -90,6 +91,7 @@ private object NavPalette {
     val BarLinen = Color(0xFFFFFCF7)
     val BarBorder = Color(0xFFE7DEC9)
     val ForestDeep = Color(0xFF17382B)
+    val ForestPillBorder = Color(0xFF2B5B46)
     val LimeGlow = Color(0xFFA8E063)
     val Terracotta = Color(0xFFD65A47)
     val InkMuted = Color(0xFF6B7066)
@@ -119,7 +121,7 @@ private data class NavTab(
 private val navTabs = listOf(
     NavTab(
         route = Routes.Overview,
-        label = "Overview",
+        label = "Home",
         selectedIcon = Icons.Rounded.Home,
         unselectedIcon = Icons.Outlined.Home
     ),
@@ -137,7 +139,7 @@ private val navTabs = listOf(
     ),
     NavTab(
         route = Routes.Analytics,
-        label = "Analytics",
+        label = "Stats",
         selectedIcon = Icons.Rounded.InsertChart,
         unselectedIcon = Icons.Outlined.InsertChart
     ),
@@ -160,7 +162,7 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Routes.Overview
-    val showBottomChrome = currentRoute != Routes.AddMealPattern
+    val showBottomChrome = currentRoute != Routes.AddMealPattern && currentRoute != Routes.Profile
 
     val navigateToTab = remember(navController) {
         { route: String ->
@@ -179,6 +181,14 @@ fun AppNavigation() {
     val openAddMeal = remember(navController) {
         { mealType: String ->
             navController.navigate(Routes.addMeal(mealType)) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    val openProfile = remember(navController) {
+        {
+            navController.navigate(Routes.Profile) {
                 launchSingleTop = true
             }
         }
@@ -242,7 +252,6 @@ fun AppNavigation() {
         NavHost(
             navController = navController,
             startDestination = Routes.Overview,
-            // Instant swap on peer tabs eliminates double-frame lag from overlapping fades
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None },
             popEnterTransition = { EnterTransition.None },
@@ -272,9 +281,35 @@ fun AppNavigation() {
                 DeviceManagementPage()
             }
             composable(Routes.Settings) {
-                SettingsPage(onOpenProfile = { navController.navigate(Routes.Profile) })
+                SettingsPage(onOpenProfile = openProfile)
             }
-            composable(Routes.Profile) {
+            composable(
+                route = Routes.Profile,
+                enterTransition = {
+                    slideInHorizontally(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        initialOffsetX = { fullWidth -> fullWidth / 6 }
+                    ) + fadeIn(tween(180))
+                },
+                exitTransition = {
+                    slideOutHorizontally(
+                        animationSpec = tween(180, easing = FastOutSlowInEasing),
+                        targetOffsetX = { fullWidth -> -fullWidth / 16 }
+                    ) + fadeOut(tween(140))
+                },
+                popEnterTransition = {
+                    slideInHorizontally(
+                        animationSpec = tween(200, easing = FastOutSlowInEasing),
+                        initialOffsetX = { fullWidth -> -fullWidth / 16 }
+                    ) + fadeIn(tween(160))
+                },
+                popExitTransition = {
+                    slideOutHorizontally(
+                        animationSpec = tween(200, easing = FastOutSlowInEasing),
+                        targetOffsetX = { fullWidth -> fullWidth / 6 }
+                    ) + fadeOut(tween(160))
+                }
+            ) {
                 ProfilePage(onBack = { navController.popBackStack() })
             }
             composable(
@@ -285,7 +320,6 @@ fun AppNavigation() {
                         defaultValue = "Breakfast"
                     }
                 ),
-                // Keep smooth horizontal slide strictly for the AddMeal drill-down
                 enterTransition = {
                     slideInHorizontally(
                         animationSpec = tween(220, easing = FastOutSlowInEasing),
@@ -330,12 +364,11 @@ private fun FloatingBottomBar(
     currentRoute: String,
     onTabSelected: (String) -> Unit
 ) {
-    // Remembered gradient avoids reallocating Brush on every recomposition
     val fadeBrush = remember {
         Brush.verticalGradient(
             colors = listOf(
                 Color.Transparent,
-                NavPalette.CanvasBg.copy(alpha = 0.9f),
+                NavPalette.CanvasBg.copy(alpha = 0.92f),
                 NavPalette.CanvasBg
             )
         )
@@ -346,12 +379,12 @@ private fun FloatingBottomBar(
             .fillMaxWidth()
             .background(fadeBrush)
             .navigationBarsPadding()
-            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
+            .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(30.dp),
+            shape = RoundedCornerShape(28.dp),
             color = NavPalette.BarLinen,
             border = BorderStroke(1.dp, NavPalette.BarBorder),
             shadowElevation = 8.dp,
@@ -360,8 +393,8 @@ private fun FloatingBottomBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(horizontal = 4.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { tab ->
@@ -390,10 +423,16 @@ private fun FloatingNavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val pillShape = RoundedCornerShape(22.dp)
     val containerColor by animateColorAsState(
         targetValue = if (isSelected) NavPalette.ForestDeep else Color.Transparent,
         animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
         label = "nav_container"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) NavPalette.ForestPillBorder else Color.Transparent,
+        animationSpec = tween(durationMillis = 150),
+        label = "nav_border"
     )
     val iconColor by animateColorAsState(
         targetValue = if (isSelected) NavPalette.LimeGlow else NavPalette.InkMuted,
@@ -406,7 +445,7 @@ private fun FloatingNavItem(
         label = "nav_label"
     )
     val iconScale by animateFloatAsState(
-        targetValue = if (isSelected) 1.08f else 1f,
+        targetValue = if (isSelected) 1.07f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
@@ -416,14 +455,15 @@ private fun FloatingNavItem(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(pillShape)
             .background(containerColor)
+            .border(1.dp, borderColor, pillShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick
             )
-            .padding(vertical = 10.dp, horizontal = 4.dp),
+            .padding(vertical = 9.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -432,20 +472,21 @@ private fun FloatingNavItem(
             contentDescription = tab.label,
             tint = iconColor,
             modifier = Modifier
-                .size(20.dp)
+                .size(19.dp)
                 .graphicsLayer {
                     scaleX = iconScale
                     scaleY = iconScale
                 }
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
             text = tab.label,
             color = labelColor,
-            fontSize = 10.sp,
-            lineHeight = 12.sp,
-            letterSpacing = 0.2.sp,
+            fontSize = 9.sp,
+            lineHeight = 11.sp,
+            letterSpacing = 0.1.sp,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
         )
