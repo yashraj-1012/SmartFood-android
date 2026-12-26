@@ -58,7 +58,7 @@ private object SettingsPalette {
 }
 
 @Composable
-fun SettingsPage() {
+fun SettingsPage(onOpenProfile: () -> Unit = {}) {
     var mealReminders by remember { mutableStateOf(true) }
     var weeklySummary by remember { mutableStateOf(false) }
     var darkAppearance by remember { mutableStateOf(false) }
@@ -78,7 +78,7 @@ fun SettingsPage() {
         Spacer(Modifier.height(18.dp))
 
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenProfile),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = SettingsPalette.Forest)
         ) {
