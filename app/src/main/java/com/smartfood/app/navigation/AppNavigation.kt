@@ -308,6 +308,7 @@ fun AppNavigation() {
         ) {
             composable(Routes.Overview) {
                 OverviewPage(
+                    loggedMeals = loggedMeals,
                     onViewAllMeals = { navigateToTab(Routes.Meals) },
                     onMealClick = openAddMeal
                 )
@@ -316,9 +317,8 @@ fun AppNavigation() {
                 MealHistoryPage(
                     loggedMeals = loggedMeals,
                     onMealClick = { mealId ->
-                        // Existing history rows now open the selected meal type's add flow only
-                        // when the row is a meal category; detail routing is added separately.
-                        openAddMeal(mealId)
+                        val mealType = loggedMeals.firstOrNull { it.id == mealId }?.name ?: "Dinner"
+                        openAddMeal(mealType)
                     }
                 )
             }
