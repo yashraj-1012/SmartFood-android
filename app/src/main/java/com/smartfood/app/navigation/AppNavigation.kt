@@ -316,7 +316,9 @@ fun AppNavigation() {
                 OverviewPage(
                     loggedMeals = loggedMeals,
                     onViewAllMeals = { navigateToTab(Routes.Meals) },
-                    onMealClick = openAddMeal
+                    onMealClick = { value ->
+                        if (loggedMeals.any { it.id == value }) openMealDetail(value) else openAddMeal(value)
+                    }
                 )
             }
             composable(Routes.Meals) {
