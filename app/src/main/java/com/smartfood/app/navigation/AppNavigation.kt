@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.InsertChart
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.rounded.Add
@@ -58,6 +60,7 @@ import androidx.navigation.navArgument
 import com.smartfood.app.screens.meals.AddMealPage
 import com.smartfood.app.screens.meals.MealHistoryPage
 import com.smartfood.app.screens.library.FoodLibraryPage
+import com.smartfood.app.screens.analytics.AnalyticsPage
 import com.smartfood.app.screens.overview.OverviewPage
 
 private object NavPalette {
@@ -74,6 +77,7 @@ private object Routes {
     const val Overview = "overview"
     const val Meals = "meals"
     const val Library = "library"
+    const val Analytics = "analytics"
     const val AddMealArg = "mealType"
     const val AddMealPattern = "add_meal/{$AddMealArg}"
     fun addMeal(mealType: String = "Breakfast") = "add_meal/$mealType"
@@ -105,6 +109,12 @@ private val navTabs = listOf(
         label = "Library",
         selectedIcon = Icons.Outlined.MenuBook,
         unselectedIcon = Icons.Outlined.MenuBook
+    ),
+    NavTab(
+        route = Routes.Analytics,
+        label = "Analytics",
+        selectedIcon = Icons.Outlined.InsertChart,
+        unselectedIcon = Icons.Outlined.InsertChart
     )
 )
 
@@ -219,6 +229,9 @@ fun AppNavigation() {
             composable(Routes.Library) {
                 FoodLibraryPage()
             }
+            composable(Routes.Analytics) {
+                AnalyticsPage()
+            }
             composable(
                 route = Routes.AddMealPattern,
                 arguments = listOf(
@@ -306,7 +319,7 @@ private fun FloatingNavItem(
         label = "nav_label"
     )
 
-    Row(
+    Column(
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
             .background(containerColor)
@@ -316,8 +329,8 @@ private fun FloatingNavItem(
                 onClick = onClick
             )
             .padding(vertical = 12.dp, horizontal = 6.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Icon(
             imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
@@ -325,11 +338,11 @@ private fun FloatingNavItem(
             tint = iconColor,
             modifier = Modifier.size(19.dp)
         )
-        Spacer(Modifier.width(5.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
             text = tab.label,
             color = labelColor,
-            fontSize = 12.sp,
+            fontSize = 10.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
         )
     }
