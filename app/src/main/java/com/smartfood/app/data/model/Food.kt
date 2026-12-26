@@ -6,5 +6,6 @@ data class Food(
     val caloriesPerServing: Int,
     val proteinGrams: Double,
     val carbsGrams: Double,
-    val fatGrams: Double
+    val fatGrams: Double,
+    val servings: Int = 1
 )
