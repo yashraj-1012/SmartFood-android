@@ -39,12 +39,14 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.InsertChart
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.InsertChart
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.RestaurantMenu
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -80,6 +82,7 @@ import com.smartfood.app.screens.library.FoodLibraryPage
 import com.smartfood.app.screens.meals.AddMealPage
 import com.smartfood.app.screens.meals.MealHistoryPage
 import com.smartfood.app.screens.overview.OverviewPage
+import com.smartfood.app.screens.settings.SettingsPage
 
 private object NavPalette {
     val CanvasBg = Color(0xFFF5EFE6)
@@ -97,6 +100,7 @@ private object Routes {
     const val Library = "library"
     const val Analytics = "analytics"
     const val Devices = "devices"
+    const val Settings = "settings"
     const val AddMealArg = "mealType"
     const val AddMealPattern = "add_meal/{$AddMealArg}"
     fun addMeal(mealType: String = "Breakfast") = "add_meal/$mealType"
@@ -140,6 +144,12 @@ private val navTabs = listOf(
         label = "Device",
         selectedIcon = Icons.Rounded.CameraAlt,
         unselectedIcon = Icons.Outlined.CameraAlt
+    ),
+    NavTab(
+        route = Routes.Settings,
+        label = "Settings",
+        selectedIcon = Icons.Rounded.Settings,
+        unselectedIcon = Icons.Outlined.Settings
     )
 )
 
@@ -258,6 +268,9 @@ fun AppNavigation() {
             }
             composable(Routes.Devices) {
                 DeviceManagementPage()
+            }
+            composable(Routes.Settings) {
+                SettingsPage()
             }
             composable(
                 route = Routes.AddMealPattern,
