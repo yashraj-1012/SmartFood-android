@@ -1,4 +1,14 @@
 package com.smartfood.app.navigation
+
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.smartfood.app.data.model.Food
+import com.smartfood.app.data.model.Meal
+import com.smartfood.app.data.repository.SharedPreferencesMealRepository
+import java.time.Instant
+import java.util.UUID
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -163,6 +173,9 @@ private val tabIndexByRoute: Map<String, Int> =
     navTabs.mapIndexed { index, tab -> tab.route to index }.toMap()
 @Composable
 fun AppNavigation() {
+    val context = LocalContext.current
+    val mealRepository = remember(context) { SharedPreferencesMealRepository(context) }
+    var loggedMeals by remember { mutableStateOf(mealRepository.getMeals()) }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Routes.Overview
@@ -301,7 +314,12 @@ fun AppNavigation() {
             }
             composable(Routes.Meals) {
                 MealHistoryPage(
-                    onMealClick = openAddMeal
+                    loggedMeals = loggedMeals,
+                    onMealClick = { mealId ->
+                        // Existing history rows now open the selected meal type's add flow only
+                        // when the row is a meal category; detail routing is added separately.
+                        openAddMeal(mealId)
+                    }
                 )
             }
             composable(Routes.Library) {
@@ -376,7 +394,24 @@ fun AppNavigation() {
                 AddMealPage(
                     initialMealType = initialMealType,
                     onBack = { navController.popBackStack() },
-                    onSaveMeal = { _ ->
+                    onSaveMeal = { draft ->
+                        val food = Food(
+                            id = UUID.randomUUID().toString(),
+                            name = draft.food.name,
+                            caloriesPerServing = draft.food.calories * draft.servings,
+                            proteinGrams = (draft.food.protein * draft.servings).toDouble(),
+                            carbsGrams = (draft.food.carbs * draft.servings).toDouble(),
+                            fatGrams = (draft.food.fat * draft.servings).toDouble()
+                        )
+                        mealRepository.addMeal(
+                            Meal(
+                                id = UUID.randomUUID().toString(),
+                                name = draft.mealType,
+                                foods = listOf(food),
+                                loggedAt = Instant.now()
+                            )
+                        )
+                        loggedMeals = mealRepository.getMeals()
                         navController.popBackStack()
                     }
                 )
