@@ -69,7 +69,7 @@ private data class MealEntry(
     val carbs: Int,
     val fat: Int,
     val accent: Color,
-    val dayOfMonth: String
+    val localDate: LocalDate
 )
 
 private val filterOptions = listOf("All", "Breakfast", "Lunch", "Dinner", "Snack")
@@ -95,26 +95,25 @@ fun MealHistoryPage(
     val selectedDayName = selectedDay.format(DateTimeFormatter.ofPattern("EEE", Locale.getDefault()))
 
     val mealEntries = remember(loggedMeals) {
-        loggedMeals.map { meal ->
+        loggedMeals.sortedBy { it.loggedAt }.map { meal ->
             val calories = meal.foods.sumOf { it.caloriesPerServing }
             val protein = meal.foods.sumOf { it.proteinGrams }.roundToInt()
             val carbs = meal.foods.sumOf { it.carbsGrams }.roundToInt()
             val fat = meal.foods.sumOf { it.fatGrams }.roundToInt()
             val time = meal.loggedAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("hh:mm a", Locale.getDefault()))
-            val day = meal.loggedAt.atZone(ZoneId.systemDefault()).toLocalDate().dayOfMonth.toString()
+            val localDate = meal.loggedAt.atZone(ZoneId.systemDefault()).toLocalDate()
             MealEntry(meal.id, meal.name, meal.foods.joinToString { it.name }, time, calories, protein, carbs, fat,
                 when (meal.name.lowercase()) {
                     "breakfast" -> MealsTokens.Carbs
                     "lunch" -> MealsTokens.ForestInk
                     "dinner" -> MealsTokens.Protein
                     else -> MealsTokens.Fat
-                }, day)
+                }, localDate)
         }
     }
     val filteredMeals = remember(selectedFilter, selectedDate, mealEntries) {
-        mealEntries.filter { it.dayOfMonth == selectedDate }
+        mealEntries.filter { it.localDate == selectedDay }
             .filter { selectedFilter == "All" || it.name.equals(selectedFilter, ignoreCase = true) }
-            .sortedBy { it.time }
     }
 
     val totalCalories = remember(filteredMeals) { filteredMeals.sumOf { it.calories } }
