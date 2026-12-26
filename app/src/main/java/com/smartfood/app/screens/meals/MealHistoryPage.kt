@@ -1,65 +1,61 @@
 package com.smartfood.app.screens.meals
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
-private object MealsPalette {
-    val CanvasTop = Color(0xFFF9F4EC)
-    val CanvasBg = Color(0xFFF5EFE6)
-    val CardLinen = Color(0xFFFFFCF7)
-    val Border = Color(0xFFE7DEC9)
-    val ForestDeep = Color(0xFF17382B)
-    val ForestMid = Color(0xFF2B5B46)
-    val LimeGlow = Color(0xFFA8E063)
-    val SageSoft = Color(0xFFE4EFE6)
-    val InkPrimary = Color(0xFF1E241F)
-    val InkSecondary = Color(0xFF6B7066)
-    val Carbs = Color(0xFFD9822B)
-    val Protein = Color(0xFF346A8E)
-    val Fat = Color(0xFFD65A47)
+private object MealsTokens {
+    val CanvasBg = Color(0xFFF6F3EC)
+    val SurfacePaper = Color(0xFFFFFFFF)
+    val Hairline = Color(0xFFE4DDD0)
+    val ForestInk = Color(0xFF13261F)
+    val ForestElevated = Color(0xFF1D382E)
+    val LimeSignal = Color(0xFFB5E66E)
+    val SageTint = Color(0xFFE6EFE8)
+    val InkPrimary = Color(0xFF161A17)
+    val InkSecondary = Color(0xFF666B63)
+    val InkTertiary = Color(0xFF91968D)
+    val Carbs = Color(0xFFC78328)
+    val Protein = Color(0xFF2E5E7E)
+    val Fat = Color(0xFFC85A32)
 }
+
+private val TabularStyle = TextStyle(fontFeatureSettings = "tnum")
 
 private data class MealEntry(
     val id: String,
-    val emoji: String,
     val name: String,
     val description: String,
     val time: String,
@@ -71,9 +67,9 @@ private data class MealEntry(
 )
 
 private val sampleMeals = listOf(
-    MealEntry("b", "🌅", "Breakfast", "Oats, banana & milk", "8:30 AM", 320, 14, 48, 9, MealsPalette.Carbs),
-    MealEntry("l", "☀️", "Lunch", "Roti, dal & mixed vegetables", "1:15 PM", 520, 22, 68, 16, MealsPalette.ForestMid),
-    MealEntry("s", "🍎", "Snack", "Apple & almonds", "4:30 PM", 180, 5, 24, 8, MealsPalette.Fat)
+    MealEntry("b", "Breakfast", "Oats, banana & milk", "08:30 AM", 320, 14, 48, 9, MealsTokens.Carbs),
+    MealEntry("l", "Lunch", "Roti, dal & mixed vegetables", "01:15 PM", 520, 22, 68, 16, MealsTokens.ForestInk),
+    MealEntry("s", "Snack", "Apple & almonds", "04:30 PM", 180, 5, 24, 8, MealsTokens.Fat)
 )
 
 private val weekDays = listOf(
@@ -90,259 +86,525 @@ fun MealHistoryPage(
 ) {
     var selectedDate by remember { mutableStateOf("25") }
     var selectedFilter by remember { mutableStateOf("All") }
+    var selectedMacro by remember { mutableStateOf<String?>(null) }
+
+    val selectedDayName = remember(selectedDate) {
+        weekDays.firstOrNull { it.second == selectedDate }?.first ?: "Fri"
+    }
 
     val filteredMeals = remember(selectedFilter) {
         if (selectedFilter == "All") sampleMeals
         else sampleMeals.filter { it.name.equals(selectedFilter, ignoreCase = true) }
     }
 
-    val totalCalories = remember { sampleMeals.sumOf { it.calories } }
-    val totalProtein = remember { sampleMeals.sumOf { it.protein } }
-    val totalCarbs = remember { sampleMeals.sumOf { it.carbs } }
-    val totalFat = remember { sampleMeals.sumOf { it.fat } }
+    val totalCalories = remember(filteredMeals) { filteredMeals.sumOf { it.calories } }
+    val totalProtein = remember(filteredMeals) { filteredMeals.sumOf { it.protein } }
+    val totalCarbs = remember(filteredMeals) { filteredMeals.sumOf { it.carbs } }
+    val totalFat = remember(filteredMeals) { filteredMeals.sumOf { it.fat } }
 
-    LazyColumn(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MealsPalette.CanvasTop, MealsPalette.CanvasBg))),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(MealsTokens.CanvasBg),
+        contentAlignment = Alignment.TopCenter
     ) {
-        item {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "MEAL JOURNAL",
-                        color = MealsPalette.ForestMid,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 2.sp
-                    )
-                    Text(
-                        text = "Meal history",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MealsPalette.InkPrimary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MealsPalette.Fat,
-                    onClick = onAddMeal
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = 640.dp)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // 1. Compact Editorial Header
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Meal Journal",
+                            color = MealsTokens.InkPrimary,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.6).sp
+                        )
+                        Text(
+                            text = "$selectedDayName, $selectedDate Dec · ${sampleMeals.size} logged",
+                            color = MealsTokens.InkSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                    Surface(
+                        onClick = onAddMeal,
+                        shape = RoundedCornerShape(12.dp),
+                        color = MealsTokens.ForestInk
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Add", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "+ Log",
+                            color = MealsTokens.LimeSignal,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                        )
                     }
                 }
             }
-        }
 
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(weekDays, key = { it.second }) { (day, date) ->
-                    val selected = date == selectedDate
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (selected) MealsPalette.ForestDeep else MealsPalette.CardLinen,
-                        border = BorderStroke(1.dp, if (selected) MealsPalette.ForestDeep else MealsPalette.Border),
-                        onClick = { selectedDate = date }
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
+            // 2. Full-Width 7-Day Calendar Strip
+            item {
+                WeekCalendarStrip(
+                    selectedDate = selectedDate,
+                    onSelectDate = { selectedDate = it }
+                )
+            }
+
+            // 3. Interactive Daily Intake Ledger
+            item {
+                DailyIntakeLedger(
+                    calories = totalCalories,
+                    mealCount = filteredMeals.size,
+                    protein = totalProtein,
+                    carbs = totalCarbs,
+                    fat = totalFat,
+                    selectedMacro = selectedMacro,
+                    onSelectMacro = { id -> selectedMacro = if (selectedMacro == id) null else id }
+                )
+            }
+
+            // 4. Filter Bar
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Logged Meals",
+                        color = MealsTokens.InkPrimary,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.2).sp
+                    )
+                    Text(
+                        text = "${filteredMeals.size} ${if (filteredMeals.size == 1) "entry" else "entries"}",
+                        style = TabularStyle,
+                        color = MealsTokens.InkTertiary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(filterOptions) { option ->
+                        val active = option == selectedFilter
+                        Surface(
+                            onClick = { selectedFilter = option },
+                            shape = CircleShape,
+                            color = if (active) MealsTokens.ForestInk else MealsTokens.SurfacePaper,
+                            border = BorderStroke(1.dp, if (active) MealsTokens.ForestInk else MealsTokens.Hairline)
                         ) {
                             Text(
-                                text = day,
-                                color = if (selected) Color.White.copy(alpha = 0.72f) else MealsPalette.InkSecondary,
-                                fontSize = 10.sp
-                            )
-                            Text(
-                                text = date,
-                                color = if (selected) MealsPalette.LimeGlow else MealsPalette.InkPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                text = option,
+                                color = if (active) MealsTokens.LimeSignal else MealsTokens.InkSecondary,
+                                fontSize = 12.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                             )
                         }
                     }
                 }
             }
-        }
 
-        item {
-            DailyIntakeBanner(totalCalories, sampleMeals.size, totalProtein, totalCarbs, totalFat)
-        }
-
-        item {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Logged meals",
-                    color = MealsPalette.InkPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.weight(1f)
-                )
-                Surface(color = MealsPalette.SageSoft, shape = RoundedCornerShape(50)) {
-                    Text(
-                        text = "$selectedDate Dec · Sample",
-                        color = MealsPalette.ForestDeep,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            // 5. Chronological Meal Timeline or Empty State
+            if (filteredMeals.isEmpty()) {
+                item {
+                    EmptyMealSlot(filterName = selectedFilter, onAddMeal = onAddMeal)
+                }
+            } else {
+                itemsIndexed(filteredMeals, key = { _, m -> m.id }) { index, meal ->
+                    MealTimelineRow(
+                        meal = meal,
+                        isLast = index == filteredMeals.lastIndex,
+                        onClick = { onMealClick(meal.name) }
                     )
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(filterOptions) { option ->
-                    val active = option == selectedFilter
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = if (active) MealsPalette.ForestMid else MealsPalette.CardLinen,
-                        border = BorderStroke(1.dp, if (active) MealsPalette.ForestMid else MealsPalette.Border),
-                        onClick = { selectedFilter = option }
-                    ) {
-                        Text(
-                            text = option,
-                            color = if (active) Color.White else MealsPalette.InkSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        items(filteredMeals, key = { it.id }) { meal ->
-            MealHistoryCard(meal = meal, onClick = { onMealClick(meal.name) })
         }
     }
 }
 
 @Composable
-private fun DailyIntakeBanner(
+private fun WeekCalendarStrip(
+    selectedDate: String,
+    onSelectDate: (String) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MealsTokens.SurfacePaper,
+        border = BorderStroke(1.dp, MealsTokens.Hairline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            weekDays.forEach { (day, date) ->
+                val selected = date == selectedDate
+                val hasLogs = date.toInt() <= 25
+                val bgColor by animateColorAsState(
+                    targetValue = if (selected) MealsTokens.ForestInk else Color.Transparent,
+                    label = "day_bg_$date"
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(bgColor)
+                        .clickable(role = Role.Button) { onSelectDate(date) }
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = day.take(3),
+                        color = if (selected) Color.White.copy(alpha = 0.65f) else MealsTokens.InkTertiary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = date,
+                        style = TabularStyle,
+                        color = if (selected) MealsTokens.LimeSignal else MealsTokens.InkPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .background(
+                                color = when {
+                                    selected -> MealsTokens.LimeSignal
+                                    hasLogs -> MealsTokens.ForestInk.copy(alpha = 0.25f)
+                                    else -> Color.Transparent
+                                },
+                                shape = CircleShape
+                            )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailyIntakeLedger(
     calories: Int,
-    meals: Int,
+    mealCount: Int,
     protein: Int,
     carbs: Int,
-    fat: Int
+    fat: Int,
+    selectedMacro: String?,
+    onSelectMacro: (String) -> Unit
 ) {
-    val totalKcal = ((protein * 4) + (carbs * 4) + (fat * 9)).coerceAtLeast(1)
+    val carbsKcal = carbs * 4
+    val proteinKcal = protein * 4
+    val fatKcal = fat * 9
+    val totalMacroKcal = (carbsKcal + proteinKcal + fatKcal).coerceAtLeast(1)
+
+    val animatedKcal by animateIntAsState(
+        targetValue = calories,
+        animationSpec = tween(500, easing = FastOutSlowInEasing),
+        label = "total_kcal"
+    )
+
+    val macroItems = listOf(
+        Triple("carbs", "Carbs", Pair(carbs, carbsKcal)) to MealsTokens.Carbs,
+        Triple("protein", "Protein", Pair(protein, proteinKcal)) to MealsTokens.Protein,
+        Triple("fat", "Fat", Pair(fat, fatKcal)) to MealsTokens.Fat
+    )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        color = MealsPalette.ForestDeep
+        color = MealsTokens.ForestInk,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
         Column(
             modifier = Modifier
-                .background(Brush.horizontalGradient(listOf(MealsPalette.ForestDeep, MealsPalette.ForestMid)))
-                .padding(18.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "TODAY'S INTAKE",
-                        color = MealsPalette.LimeGlow,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.4.sp
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF1F3E32), MealsTokens.ForestInk),
+                        center = Offset(160f, 60f),
+                        radius = 650f
                     )
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("%,d".format(calories), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                )
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(6.dp).background(MealsTokens.LimeSignal, CircleShape))
                         Text(
-                            text = " kcal · $meals meals",
-                            color = Color.White.copy(alpha = 0.78f),
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(bottom = 5.dp, start = 4.dp)
+                            text = "DAILY INTAKE",
+                            color = MealsTokens.LimeSignal,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.6.sp
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = "%,d".format(animatedKcal),
+                            style = TabularStyle,
+                            color = Color.White,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-1).sp
+                        )
+                        Text(
+                            text = " kcal",
+                            color = Color.White.copy(alpha = 0.65f),
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(bottom = 5.dp, start = 2.dp)
                         )
                     }
                 }
-                Text("🥗", fontSize = 28.sp)
+                Surface(shape = CircleShape, color = MealsTokens.ForestElevated) {
+                    Text(
+                        text = "$mealCount ${if (mealCount == 1) "MEAL" else "MEALS"}",
+                        style = TabularStyle,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
             }
-            Spacer(Modifier.height(12.dp))
+
+            // Proportional Macro Ribbon
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.16f))
+                    .height(7.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.1f)),
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Box(Modifier.weight((carbs * 4f / totalKcal).coerceAtLeast(0.05f)).fillMaxHeight().background(MealsPalette.Carbs))
-                Box(Modifier.weight((protein * 4f / totalKcal).coerceAtLeast(0.05f)).fillMaxHeight().background(MealsPalette.Protein))
-                Box(Modifier.weight((fat * 9f / totalKcal).coerceAtLeast(0.05f)).fillMaxHeight().background(MealsPalette.Fat))
+                macroItems.forEach { (info, color) ->
+                    val (id, _, values) = info
+                    val segColor by animateColorAsState(
+                        targetValue = if (selectedMacro != null && selectedMacro != id) color.copy(alpha = 0.25f) else color,
+                        label = "ribbon_$id"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight((values.second.toFloat() / totalMacroKcal).coerceAtLeast(0.05f))
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(segColor)
+                            .clickable { onSelectMacro(id) }
+                    )
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                MacroDot(MealsPalette.Carbs, "Carbs ${carbs}g")
-                MacroDot(MealsPalette.Protein, "Protein ${protein}g")
-                MacroDot(MealsPalette.Fat, "Fat ${fat}g")
+
+            // 3-Column Macro Breakdown
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                macroItems.forEachIndexed { index, (info, color) ->
+                    val (id, label, values) = info
+                    val (grams, kcal) = values
+                    val pct = ((kcal * 100f) / totalMacroKcal).roundToInt()
+                    val selected = selectedMacro == id
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) color.copy(alpha = 0.16f) else Color.Transparent)
+                            .clickable { onSelectMacro(id) }
+                            .padding(vertical = 6.dp, horizontal = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.size(6.dp).background(color, CircleShape))
+                            Text(label.uppercase(), color = Color.White.copy(alpha = 0.6f), fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp)
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = if (selected) "$kcal kcal" else "${grams}g · $pct%",
+                            style = TabularStyle,
+                            color = if (selected) color else Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (index < macroItems.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .padding(vertical = 6.dp)
+                                .width(1.dp)
+                                .background(Color.White.copy(alpha = 0.1f))
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun MacroDot(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(7.dp).background(color, CircleShape))
-        Spacer(Modifier.width(5.dp))
-        Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
+private fun MealTimelineRow(
+    meal: MealEntry,
+    isLast: Boolean,
+    onClick: () -> Unit
+) {
+    val totalKcal = ((meal.protein * 4) + (meal.carbs * 4) + (meal.fat * 9)).coerceAtLeast(1)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+    ) {
+        // Timeline Rail
+        Column(
+            modifier = Modifier
+                .width(20.dp)
+                .fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.size(9.dp).background(meal.accent, CircleShape))
+            if (!isLast) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 4.dp)
+                        .width(1.5.dp)
+                        .background(MealsTokens.Hairline)
+                )
+            }
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        // Meal Card
+        Surface(
+            onClick = onClick,
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(18.dp),
+            color = MealsTokens.SurfacePaper,
+            border = BorderStroke(1.dp, MealsTokens.Hairline)
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(meal.name, color = MealsTokens.InkPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(meal.time, style = TabularStyle, color = MealsTokens.InkTertiary, fontSize = 11.sp)
+                        }
+                        Text(
+                            text = meal.description,
+                            color = MealsTokens.InkSecondary,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Surface(shape = RoundedCornerShape(9.dp), color = MealsTokens.SageTint) {
+                        Text(
+                            text = "${meal.calories} kcal",
+                            style = TabularStyle,
+                            color = MealsTokens.ForestInk,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+
+                // Compact Macro Bar + Inline Numbers
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(4.dp)
+                            .clip(CircleShape),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Box(Modifier.weight((meal.carbs * 4f / totalKcal).coerceAtLeast(0.05f)).fillMaxHeight().background(MealsTokens.Carbs))
+                        Box(Modifier.weight((meal.protein * 4f / totalKcal).coerceAtLeast(0.05f)).fillMaxHeight().background(MealsTokens.Protein))
+                        Box(Modifier.weight((meal.fat * 9f / totalKcal).coerceAtLeast(0.05f)).fillMaxHeight().background(MealsTokens.Fat))
+                    }
+                    Text(
+                        text = "C ${meal.carbs}g · P ${meal.protein}g · F ${meal.fat}g",
+                        style = TabularStyle,
+                        color = MealsTokens.InkTertiary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun MealHistoryCard(meal: MealEntry, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = MealsPalette.CardLinen,
-        border = BorderStroke(1.dp, MealsPalette.Border),
-        onClick = onClick
+private fun EmptyMealSlot(filterName: String, onAddMeal: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(MealsTokens.SurfacePaper.copy(alpha = 0.65f))
+            .clickable(role = Role.Button, onClick = onAddMeal)
     ) {
+        Canvas(Modifier.matchParentSize()) {
+            drawRoundRect(
+                color = MealsTokens.Fat.copy(alpha = 0.45f),
+                cornerRadius = CornerRadius(18.dp.toPx()),
+                style = Stroke(1.25.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)))
+            )
+        }
         Row(
-            modifier = Modifier.padding(13.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(meal.accent.copy(alpha = 0.14f), RoundedCornerShape(13.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(meal.emoji, fontSize = 21.sp)
+            Column {
+                Text("No $filterName logged", color = MealsTokens.InkPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("Tap to record a meal for this slot", color = MealsTokens.InkSecondary, fontSize = 12.sp)
             }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(meal.name, color = MealsPalette.InkPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    text = meal.description,
-                    color = MealsPalette.InkSecondary,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "${meal.time} · P ${meal.protein}g · C ${meal.carbs}g · F ${meal.fat}g",
-                    color = MealsPalette.InkSecondary,
-                    fontSize = 10.sp
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Surface(color = MealsPalette.SageSoft, shape = RoundedCornerShape(50)) {
-                Text(
-                    text = "${meal.calories} kcal",
-                    color = MealsPalette.ForestDeep,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                )
+            Surface(shape = RoundedCornerShape(9.dp), color = MealsTokens.Fat) {
+                Text("+ Log", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
             }
         }
     }
