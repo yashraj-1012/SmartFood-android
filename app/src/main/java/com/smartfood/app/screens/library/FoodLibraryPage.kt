@@ -12,9 +12,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,20 +73,9 @@ data class LibraryFood(
     val fat: Int
 )
 
-private val libraryFoods = listOf(
-    LibraryFood("🥣", "Rolled oats", "Grains", "40 g · dry", 150, 5, 27, 3),
-    LibraryFood("🍚", "Cooked rice", "Grains", "1 cup · 158 g", 205, 4, 45, 0),
-    LibraryFood("🫓", "Whole wheat roti", "Grains", "1 medium · 40 g", 120, 3, 22, 3),
-    LibraryFood("🍲", "Moong dal", "Protein", "1 bowl · 150 g", 165, 11, 26, 2),
-    LibraryFood("🥛", "Cow milk", "Dairy", "250 ml", 122, 8, 12, 5),
-    LibraryFood("🧀", "Paneer", "Protein", "100 g", 265, 18, 4, 20),
-    LibraryFood("🍌", "Banana", "Fruits", "1 medium · 118 g", 105, 1, 27, 0),
-    LibraryFood("🍎", "Apple", "Fruits", "1 medium · 180 g", 95, 0, 25, 0),
-    LibraryFood("🥦", "Broccoli", "Vegetables", "100 g", 34, 3, 7, 0),
-    LibraryFood("🥜", "Almonds", "Nuts", "10 pieces · 12 g", 70, 3, 3, 6)
-)
+private val libraryFoods = FoodCatalog.foods
 
-private val categories = listOf("All", "Grains", "Protein", "Dairy", "Fruits", "Vegetables", "Nuts")
+private val categories = listOf("All", "Favourites", "Grains", "Protein", "Dairy", "Fruits", "Vegetables", "Nuts", "Beverages", "Seafood", "Other")
 private val sortModes = listOf("Default", "High Protein", "Low Cal")
 
 @Composable
@@ -93,12 +85,18 @@ fun FoodLibraryPage(
     var search by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
     var sortIndex by remember { mutableIntStateOf(0) }
+    var selectedFood by remember { mutableStateOf<LibraryFood?>(null) }
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("smartfood_food_library", android.content.Context.MODE_PRIVATE) }
+    val favourites = remember { mutableStateListOf<String>().apply {
+        addAll(preferences.getStringSet("favourite_food_ids", emptySet()) ?: emptySet())
+    } }
 
     val sortMode = sortModes[sortIndex]
 
-    val filteredFoods = remember(search, selectedCategory, sortMode) {
+    val filteredFoods = remember(search, selectedCategory, sortMode, favourites.toList()) {
         val base = libraryFoods.filter { food ->
-            (selectedCategory == "All" || food.category == selectedCategory) &&
+            (selectedCategory == "All" || (selectedCategory == "Favourites" && food.name in favourites) || food.category == selectedCategory) &&
                     (search.isBlank() ||
                             food.name.contains(search, ignoreCase = true) ||
                             food.category.contains(search, ignoreCase = true))
@@ -141,7 +139,7 @@ fun FoodLibraryPage(
                         letterSpacing = (-0.6).sp
                     )
                     Text(
-                        text = "${filteredFoods.size} everyday foods · Per serving",
+                        text = "${filteredFoods.size} foods · Offline catalogue · Per serving",
                         style = TabularStyle,
                         color = LibraryTokens.InkSecondary,
                         fontSize = 12.sp
@@ -254,7 +252,7 @@ fun FoodLibraryPage(
                 contentPadding = PaddingValues(bottom = 96.dp)
             ) {
                 items(filteredFoods, key = { it.name }) { food ->
-                    FoodLedgerCard(food = food, onClick = { onFoodClick(food) })
+                    FoodLedgerCard(food = food, onClick = { selectedFood = food })
                 }
 
                 if (filteredFoods.isEmpty()) {
@@ -271,6 +269,38 @@ fun FoodLibraryPage(
             }
         }
     }
+    selectedFood?.let { food ->
+        AlertDialog(
+            onDismissRequest = { selectedFood = null },
+            title = { Text(food.name, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${food.category} · ${food.serving}", color = LibraryTokens.InkSecondary)
+                    Text("${food.calories} kcal per serving", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = LibraryTokens.ForestInk)
+                    Text("Protein  ${food.protein} g")
+                    Text("Carbohydrates  ${food.carbs} g")
+                    Text("Fat  ${food.fat} g")
+                    Text("Nutrition values are estimates and can vary by brand, recipe and preparation.", color = LibraryTokens.InkTertiary, fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val next = favourites.toMutableSet().apply {
+                        if (contains(food.name)) remove(food.name) else add(food.name)
+                    }
+                    favourites.clear()
+                    favourites.addAll(next)
+                    preferences.edit().putStringSet("favourite_food_ids", next).apply()
+                }) {
+                    Text(if (food.name in favourites) "Remove favourite" else "Add favourite")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedFood = null }) { Text("Close") }
+            }
+        )
+    }
+
 }
 
 @Composable
