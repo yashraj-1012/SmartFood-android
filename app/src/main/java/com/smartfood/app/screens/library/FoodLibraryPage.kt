@@ -75,7 +75,7 @@ data class LibraryFood(
 
 private val libraryFoods = FoodCatalog.foods
 
-private val categories = listOf("All", "Grains", "Protein", "Dairy", "Fruits", "Vegetables", "Nuts", "Beverages", "Seafood")
+private val categories = listOf("All", "Favourites", "Grains", "Protein", "Dairy", "Fruits", "Vegetables", "Nuts", "Beverages", "Seafood", "Other")
 private val sortModes = listOf("Default", "High Protein", "Low Cal")
 
 @Composable
@@ -94,9 +94,9 @@ fun FoodLibraryPage(
 
     val sortMode = sortModes[sortIndex]
 
-    val filteredFoods = remember(search, selectedCategory, sortMode) {
+    val filteredFoods = remember(search, selectedCategory, sortMode, favourites.toList()) {
         val base = libraryFoods.filter { food ->
-            (selectedCategory == "All" || food.category == selectedCategory) &&
+            (selectedCategory == "All" || (selectedCategory == "Favourites" && food.name in favourites) || food.category == selectedCategory) &&
                     (search.isBlank() ||
                             food.name.contains(search, ignoreCase = true) ||
                             food.category.contains(search, ignoreCase = true))
@@ -139,7 +139,7 @@ fun FoodLibraryPage(
                         letterSpacing = (-0.6).sp
                     )
                     Text(
-                        text = "${filteredFoods.size} everyday foods · Per serving",
+                        text = "${filteredFoods.size} foods · Offline catalogue · Per serving",
                         style = TabularStyle,
                         color = LibraryTokens.InkSecondary,
                         fontSize = 12.sp
