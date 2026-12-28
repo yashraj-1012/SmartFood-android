@@ -83,7 +83,8 @@ private val sortModes = listOf("Default", "High Protein", "Low Cal")
 
 @Composable
 fun FoodLibraryPage(
-    onFoodClick: (LibraryFood) -> Unit = {}
+    onFoodClick: (LibraryFood) -> Unit = {},
+    onLogFood: (LibraryFood) -> Unit = {}
 ) {
     var search by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
@@ -366,7 +367,13 @@ fun FoodLibraryPage(
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { selectedFood = null }) { Text("Close") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { selectedFood = null }) { Text("Close") }
+                        TextButton(onClick = {
+                            onLogFood(food)
+                            selectedFood = null
+                        }) { Text("Log this food") }
+                    }
                 },
                 containerColor = LibraryTokens.SurfacePaper
             )
