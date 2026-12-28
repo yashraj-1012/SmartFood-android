@@ -73,7 +73,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import com.smartfood.app.data.HydrationPreferences
-import androidx.compose.ui.platform.LocalContext
 import com.smartfood.app.data.NutritionGoalsPreferences
 private object NourishTokens {
     val CanvasBg = Color(0xFFF6F3EC)
@@ -122,7 +121,6 @@ fun OverviewPage(
     var glassesDrank by remember(context) { mutableIntStateOf(HydrationPreferences.todayGlasses(context)) }
     var selectedMacroId by remember { mutableStateOf<String?>(null) }
     var revealed by remember { mutableStateOf(false) }
-    val context = LocalContext.current
     LaunchedEffect(Unit) {
         revealed = true
     }
