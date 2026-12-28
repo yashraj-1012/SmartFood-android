@@ -71,6 +71,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import com.smartfood.app.data.HydrationPreferences
+import com.smartfood.app.data.NutritionGoalsPreferences
 private object NourishTokens {
     val CanvasBg = Color(0xFFF6F3EC)
     val SurfacePaper = Color(0xFFFFFFFF)
@@ -114,14 +117,18 @@ fun OverviewPage(
     loggedMeals: List<Meal> = emptyList(),
     contentPadding: PaddingValues = PaddingValues(bottom = 96.dp)
 ) {
-    var glassesDrank by remember { mutableIntStateOf(5) }
+    val context = LocalContext.current
+    var glassesDrank by remember(context) { mutableIntStateOf(HydrationPreferences.todayGlasses(context)) }
     var selectedMacroId by remember { mutableStateOf<String?>(null) }
     var revealed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         revealed = true
     }
-    val waterGoal = 8
-    val goalCalories = 2000
+    val waterGoal = HydrationPreferences.goalGlasses(context)
+    val goalCalories = NutritionGoalsPreferences.calories(context)
+    val goalCarbs = NutritionGoalsPreferences.carbs(context)
+    val goalProtein = NutritionGoalsPreferences.protein(context)
+    val goalFat = NutritionGoalsPreferences.fat(context)
     val today = remember { LocalDate.now() }
     val todayMeals = remember(loggedMeals, today) {
         loggedMeals.filter { it.loggedAt.atZone(ZoneId.systemDefault()).toLocalDate() == today }
@@ -131,9 +138,9 @@ fun OverviewPage(
     val protein = todayMeals.sumOf { meal -> meal.foods.sumOf { it.proteinGrams * it.servings } }.roundToInt()
     val fat = todayMeals.sumOf { meal -> meal.foods.sumOf { it.fatGrams * it.servings } }.roundToInt()
     val macros = listOf(
-        MacroSpec("carbs", "Carbs", carbs, 220, carbs * 4, NourishTokens.Carbs),
-        MacroSpec("protein", "Protein", protein, 75, protein * 4, NourishTokens.Protein),
-        MacroSpec("fat", "Fat", fat, 60, fat * 9, NourishTokens.Fat)
+        MacroSpec("carbs", "Carbs", carbs, goalCarbs, carbs * 4, NourishTokens.Carbs),
+        MacroSpec("protein", "Protein", protein, goalProtein, protein * 4, NourishTokens.Protein),
+        MacroSpec("fat", "Fat", fat, goalFat, fat * 9, NourishTokens.Fat)
     )
     val meals = remember(todayMeals) {
         todayMeals.sortedBy { it.loggedAt }.map { meal ->
@@ -205,7 +212,11 @@ fun OverviewPage(
             HydrationVesselCard(
                 current = glassesDrank,
                 goal = waterGoal,
-                onChange = { glassesDrank = it.coerceIn(0, waterGoal) }
+                onChange = {
+                    val updated = it.coerceIn(0, waterGoal)
+                    glassesDrank = updated
+                    HydrationPreferences.setTodayGlasses(context, updated)
+                }
             )
             Spacer(Modifier.height(26.dp))
             SectionHeaderRow(

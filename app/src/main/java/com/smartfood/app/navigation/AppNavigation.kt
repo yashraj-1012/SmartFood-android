@@ -198,6 +198,15 @@ fun AppNavigation() {
     }
     val openAddMeal = remember(navController) {
         { mealType: String ->
+            navController.currentBackStackEntry?.savedStateHandle?.set("prefill_food_name", null as String?)
+            navController.navigate(Routes.addMeal(mealType)) {
+                launchSingleTop = true
+            }
+        }
+    }
+    val openAddMealWithFood = remember(navController) {
+        { mealType: String, foodName: String ->
+            navController.currentBackStackEntry?.savedStateHandle?.set("prefill_food_name", foodName)
             navController.navigate(Routes.addMeal(mealType)) {
                 launchSingleTop = true
             }
@@ -347,7 +356,9 @@ fun AppNavigation() {
                 )
             }
             composable(Routes.Library) {
-                FoodLibraryPage()
+                FoodLibraryPage(
+                    onLogFood = { food -> openAddMealWithFood("Breakfast", food.name) }
+                )
             }
             composable(Routes.Analytics) {
                 AnalyticsPage()
@@ -415,8 +426,12 @@ fun AppNavigation() {
                 }
             ) { entry ->
                 val initialMealType = entry.arguments?.getString(Routes.AddMealArg) ?: "Breakfast"
+                val initialFoodName = navController.previousBackStackEntry
+                    ?.savedStateHandle
+                    ?.get<String>("prefill_food_name")
                 AddMealPage(
                     initialMealType = initialMealType,
+                    initialFoodName = initialFoodName,
                     onBack = { navController.popBackStack() },
                     onSaveMeal = { draft ->
                         val food = Food(
