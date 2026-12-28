@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.smartfood.app.screens.library.FoodCatalog
 
 private object AddMealTokens {
     val CanvasBg = Color(0xFFF6F3EC)
@@ -73,22 +74,24 @@ data class LoggedMealDraft(
     val servings: Int
 )
 
-private val foodChoices = listOf(
-    FoodChoice("🥣", "Oats", "1 bowl · 40 g", 150, 5, 27, 3),
-    FoodChoice("🍌", "Banana", "1 medium · 118 g", 105, 1, 27, 0),
-    FoodChoice("🥛", "Milk", "1 glass · 250 ml", 122, 8, 12, 5),
-    FoodChoice("🫓", "Roti", "1 medium · 40 g", 120, 3, 22, 3),
-    FoodChoice("🍲", "Dal", "1 bowl · 150 g", 180, 11, 27, 4),
-    FoodChoice("🥗", "Mixed vegetables", "1 bowl · 150 g", 110, 4, 16, 4),
-    FoodChoice("🍎", "Apple", "1 medium · 180 g", 95, 0, 25, 0),
-    FoodChoice("🥜", "Almonds", "10 pieces · 12 g", 70, 3, 3, 6)
-)
+private val foodChoices = FoodCatalog.foods.map { food ->
+    FoodChoice(
+        emoji = food.emoji,
+        name = food.name,
+        detail = food.serving,
+        calories = food.calories,
+        protein = food.protein,
+        carbs = food.carbs,
+        fat = food.fat
+    )
+}
 
 private val mealTypes = listOf("Breakfast", "Lunch", "Dinner", "Snack")
 
 @Composable
 fun AddMealPage(
     initialMealType: String = "Breakfast",
+    initialFoodName: String? = null,
     onBack: () -> Unit = {},
     onSaveMeal: (LoggedMealDraft) -> Unit = {}
 ) {
@@ -96,6 +99,13 @@ fun AddMealPage(
     var selectedMealType by remember { mutableStateOf(initialMealType) }
     var selectedFood by remember { mutableStateOf<FoodChoice?>(null) }
     var servings by remember { mutableIntStateOf(1) }
+
+    LaunchedEffect(initialFoodName) {
+        if (!initialFoodName.isNullOrBlank()) {
+            selectedFood = foodChoices.firstOrNull { it.name == initialFoodName }
+            servings = 1
+        }
+    }
 
     val visibleFoods = remember(search) {
         if (search.isBlank()) foodChoices
