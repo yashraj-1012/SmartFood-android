@@ -361,7 +361,7 @@ fun AppNavigation() {
                 )
             }
             composable(Routes.Analytics) {
-                AnalyticsPage()
+                AnalyticsPage(loggedMeals = loggedMeals)
             }
             composable(Routes.Devices) {
                 DeviceManagementPage()
