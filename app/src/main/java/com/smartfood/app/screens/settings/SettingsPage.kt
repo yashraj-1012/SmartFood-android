@@ -25,7 +25,9 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import com.smartfood.app.data.NutritionGoalsPreferences
 
 private object SettingsPalette {
     val Background = Color(0xFFF5EFE6)
@@ -66,6 +69,11 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
     var mealReminders by remember { mutableStateOf(preferences.getBoolean("mealReminders", true)) }
     var weeklySummary by remember { mutableStateOf(preferences.getBoolean("weeklySummary", false)) }
     var darkAppearance by remember { mutableStateOf(preferences.getBoolean("darkAppearance", false)) }
+    var showGoalsDialog by remember { mutableStateOf(false) }
+    var calorieGoal by remember { mutableStateOf(NutritionGoalsPreferences.calories(context).toString()) }
+    var carbsGoal by remember { mutableStateOf(NutritionGoalsPreferences.carbs(context).toString()) }
+    var proteinGoal by remember { mutableStateOf(NutritionGoalsPreferences.protein(context).toString()) }
+    var fatGoal by remember { mutableStateOf(NutritionGoalsPreferences.fat(context).toString()) }
 
     Column(
         modifier = Modifier
@@ -100,6 +108,28 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
         }
 
         Spacer(Modifier.height(20.dp))
+        SettingsSectionTitle("Nutrition goals")
+        Spacer(Modifier.height(9.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth().clickable { showGoalsDialog = true },
+            shape = RoundedCornerShape(18.dp),
+            color = SettingsPalette.Card,
+            border = androidx.compose.foundation.BorderStroke(1.dp, SettingsPalette.Border)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Daily targets", color = SettingsPalette.Forest, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    text = "${NutritionGoalsPreferences.calories(context)} kcal · P ${NutritionGoalsPreferences.protein(context)}g · C ${NutritionGoalsPreferences.carbs(context)}g · F ${NutritionGoalsPreferences.fat(context)}g",
+                    color = SettingsPalette.Muted,
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("Edit nutrition goals  →", color = SettingsPalette.Green, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
         SettingsSectionTitle("Preferences")
         Spacer(Modifier.height(9.dp))
         SettingsToggleRow(Icons.Outlined.Notifications, "Meal reminders", "Get a nudge to log your meals.", mealReminders) { mealReminders = it; preferences.edit().putBoolean("mealReminders", it).apply() }
@@ -125,6 +155,40 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
             }
         }
         Spacer(Modifier.height(20.dp))
+    }
+
+    if (showGoalsDialog) {
+        AlertDialog(
+            onDismissRequest = { showGoalsDialog = false },
+            title = { Text("Daily nutrition goals", color = SettingsPalette.Forest, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Set targets that appear on your dashboard.", color = SettingsPalette.Muted, fontSize = 12.sp)
+                    OutlinedTextField(value = calorieGoal, onValueChange = { calorieGoal = it.filter(Char::isDigit).take(5) }, label = { Text("Calories (kcal)") }, singleLine = true)
+                    OutlinedTextField(value = proteinGoal, onValueChange = { proteinGoal = it.filter(Char::isDigit).take(3) }, label = { Text("Protein (g)") }, singleLine = true)
+                    OutlinedTextField(value = carbsGoal, onValueChange = { carbsGoal = it.filter(Char::isDigit).take(4) }, label = { Text("Carbohydrates (g)") }, singleLine = true)
+                    OutlinedTextField(value = fatGoal, onValueChange = { fatGoal = it.filter(Char::isDigit).take(3) }, label = { Text("Fat (g)") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val calories = calorieGoal.toIntOrNull()
+                    val protein = proteinGoal.toIntOrNull()
+                    val carbs = carbsGoal.toIntOrNull()
+                    val fat = fatGoal.toIntOrNull()
+                    if (calories != null && protein != null && carbs != null && fat != null &&
+                        calories in 500..10000 && protein in 10..500 && carbs in 10..1000 && fat in 10..500
+                    ) {
+                        NutritionGoalsPreferences.save(context, calories, carbs, protein, fat)
+                        showGoalsDialog = false
+                    }
+                }) { Text("Save goals") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGoalsDialog = false }) { Text("Cancel") }
+            },
+            containerColor = SettingsPalette.Card
+        )
     }
 }
 
