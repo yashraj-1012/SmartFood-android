@@ -51,8 +51,6 @@ import androidx.compose.ui.unit.sp
 import com.smartfood.app.data.HydrationPreferences
 import com.smartfood.app.data.NutritionGoalsPreferences
 
-// ── Design System Tokens ─────────────────────────────────────────────────────
-
 private object SettingsTokens {
     val CanvasBg = Color(0xFFF6F3EC)
     val SurfacePaper = Color(0xFFFFFFFF)
@@ -85,8 +83,6 @@ private enum class SettingsInfoDialog {
     ABOUT
 }
 
-// ── Main Screen ──────────────────────────────────────────────────────────────
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsPage(onOpenProfile: () -> Unit = {}) {
@@ -99,7 +95,6 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
     var mealReminders by remember { mutableStateOf(preferences.getBoolean("mealReminders", true)) }
     var weeklySummary by remember { mutableStateOf(preferences.getBoolean("weeklySummary", false)) }
 
-    // Live-synced goal state so saving immediately refreshes the UI
     var savedCalories by remember { mutableIntStateOf(NutritionGoalsPreferences.calories(context)) }
     var savedProtein by remember { mutableIntStateOf(NutritionGoalsPreferences.protein(context)) }
     var savedCarbs by remember { mutableIntStateOf(NutritionGoalsPreferences.carbs(context)) }
@@ -125,7 +120,7 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
                 .padding(top = 14.dp, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // 1. Editorial Header
+
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "Settings",
@@ -141,10 +136,8 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
                 )
             }
 
-            // 2. Profile Hero Card
             ProfileHeroCard(onClick = onOpenProfile)
 
-            // 3. Unified Daily Targets Card (Nutrition + Hydration)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionOverline("DAILY TARGETS")
                 DailyTargetsCard(
@@ -161,7 +154,6 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
                 )
             }
 
-            // 4. Preferences Group
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionOverline("PREFERENCES")
                 Surface(
@@ -201,7 +193,6 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
                 }
             }
 
-            // 5. App & Data Group
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionOverline("APP & DATA")
                 Surface(
@@ -242,7 +233,6 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
                 }
             }
 
-            // 6. Subtle Preview Footer
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -267,7 +257,6 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
             }
         }
 
-        // ── Goals Editor Bottom Sheet ────────────────────────────────────────
         if (showGoalsSheet) {
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             ModalBottomSheet(
@@ -309,7 +298,6 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
             }
         }
 
-        // ── Info & Confirmation Dialogs ──────────────────────────────────────
         activeDialog?.let { dialog ->
             when (dialog) {
                 SettingsInfoDialog.PRIVACY -> {
@@ -402,8 +390,6 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
     }
 }
 
-// ── Section Components ───────────────────────────────────────────────────────
-
 @Composable
 private fun SectionOverline(text: String) {
     Text(
@@ -492,7 +478,7 @@ private fun DailyTargetsCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top Row: Calories + Edit Button
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -539,7 +525,6 @@ private fun DailyTargetsCard(
                 }
             }
 
-            // Proportional Macro Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -567,7 +552,6 @@ private fun DailyTargetsCard(
                 )
             }
 
-            // 3-Column Macro Summary Pills
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -597,7 +581,6 @@ private fun DailyTargetsCard(
 
             HorizontalDivider(color = SettingsTokens.Hairline)
 
-            // Hydration Sub-row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -691,8 +674,6 @@ private fun TargetStatPill(
         )
     }
 }
-
-// ── List Row Components ──────────────────────────────────────────────────────
 
 @Composable
 private fun SettingsToggleItem(
@@ -827,8 +808,6 @@ private fun BotanicalSwitch(
     }
 }
 
-// ── Goals Editor Bottom Sheet ────────────────────────────────────────────────
-
 @Composable
 private fun GoalsEditorSheetContent(
     initialCalories: Int,
@@ -882,7 +861,6 @@ private fun GoalsEditorSheetContent(
             )
         }
 
-        // Calories Full-Width Input
         NumericGoalField(
             label = "Calories",
             unit = "kcal",
@@ -893,7 +871,6 @@ private fun GoalsEditorSheetContent(
             onValueChange = { calorieText = it.filter(Char::isDigit).take(5) }
         )
 
-        // Macros 2-Column Row 1
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -920,7 +897,6 @@ private fun GoalsEditorSheetContent(
             )
         }
 
-        // Fat + Water 2-Column Row 2
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -947,7 +923,6 @@ private fun GoalsEditorSheetContent(
             )
         }
 
-        // Actions
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1089,8 +1064,6 @@ private fun NumericGoalField(
         }
     }
 }
-
-// ── Custom Dependency-Free Vector Glyphs ─────────────────────────────────────
 
 @Composable
 private fun UserGlyph(color: Color) {
