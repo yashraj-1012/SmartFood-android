@@ -57,6 +57,12 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.smartfood.app.data.model.Meal
+import com.smartfood.app.data.NutritionGoalsPreferences
+import androidx.compose.ui.platform.LocalContext
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.TextStyle
 
 private object AnalyticsTokens {
     val CanvasTop = Color(0xFFFBF8F1)
@@ -99,24 +105,37 @@ private data class MacroItem(
 }
 
 @Composable
-fun AnalyticsPage() {
-    val dailyGoal = 2000
-    val week = remember {
-        listOf(
-            DayIntake("Mon", 1680),
-            DayIntake("Tue", 1920),
-            DayIntake("Wed", 1540),
-            DayIntake("Thu", 2100),
-            DayIntake("Fri", 1780),
-            DayIntake("Sat", 2250),
-            DayIntake("Sun", 1840)
-        )
+fun AnalyticsPage(loggedMeals: List<Meal> = emptyList()) {
+    val context = LocalContext.current
+    val dailyGoal = NutritionGoalsPreferences.calories(context)
+    val goalCarbs = NutritionGoalsPreferences.carbs(context)
+    val goalProtein = NutritionGoalsPreferences.protein(context)
+    val goalFat = NutritionGoalsPreferences.fat(context)
+    val today = LocalDate.now()
+    val zone = ZoneId.systemDefault()
+    val weekDates = remember(today) { (6 downTo 0).map { today.minusDays(it.toLong()) } }
+    val week = remember(loggedMeals, today) {
+        weekDates.map { date ->
+            val calories = loggedMeals
+                .filter { it.loggedAt.atZone(zone).toLocalDate() == date }
+                .sumOf { meal -> meal.foods.sumOf { it.caloriesPerServing * it.servings } }
+            DayIntake(
+                day = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                calories = calories
+            )
+        }
     }
-    val macros = remember {
+    val weekMeals = remember(loggedMeals, today) {
+        loggedMeals.filter { it.loggedAt.atZone(zone).toLocalDate() in weekDates }
+    }
+    val macros = remember(weekMeals, goalProtein, goalCarbs, goalFat) {
+        val proteinAverage = (weekMeals.sumOf { meal -> meal.foods.sumOf { it.proteinGrams * it.servings } } / 7.0).roundToInt()
+        val carbsAverage = (weekMeals.sumOf { meal -> meal.foods.sumOf { it.carbsGrams * it.servings } } / 7.0).roundToInt()
+        val fatAverage = (weekMeals.sumOf { meal -> meal.foods.sumOf { it.fatGrams * it.servings } } / 7.0).roundToInt()
         listOf(
-            MacroItem("Protein", 42, 75, "g", AnalyticsTokens.Protein, AnalyticsTokens.ProteinTint),
-            MacroItem("Carbs", 128, 220, "g", AnalyticsTokens.Carbs, AnalyticsTokens.CarbsTint),
-            MacroItem("Fat", 38, 60, "g", AnalyticsTokens.Fat, AnalyticsTokens.FatTint)
+            MacroItem("Protein", proteinAverage, goalProtein, "g", AnalyticsTokens.Protein, AnalyticsTokens.ProteinTint),
+            MacroItem("Carbs", carbsAverage, goalCarbs, "g", AnalyticsTokens.Carbs, AnalyticsTokens.CarbsTint),
+            MacroItem("Fat", fatAverage, goalFat, "g", AnalyticsTokens.Fat, AnalyticsTokens.FatTint)
         )
     }
 
@@ -124,30 +143,19 @@ fun AnalyticsPage() {
     val diff = average - dailyGoal
     val lowest = remember(week) { week.minByOrNull { it.calories } }
     val highest = remember(week) { week.maxByOrNull { it.calories } }
-    val onTargetCount = remember(week, dailyGoal) { week.count { it.calories <= dailyGoal } }
-
-    var selectedDayIndex by remember { mutableIntStateOf(week.lastIndex) }
+    val onTargetCount = remember(week, dailyGoal) { week.count { it.calories in 1..dailyGoal } }
+    var selectedDayIndex by remember(week) { mutableIntStateOf(week.lastIndex) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(AnalyticsTokens.CanvasTop, AnalyticsTokens.CanvasBottom)
-                )
-            )
+            .background(Brush.verticalGradient(listOf(AnalyticsTokens.CanvasTop, AnalyticsTokens.CanvasBottom)))
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
     ) {
         Spacer(Modifier.height(22.dp))
-
-        EditorialHeader(
-            onTargetCount = onTargetCount,
-            totalDays = week.size
-        )
-
+        EditorialHeader(onTargetCount = onTargetCount, totalDays = week.size)
         Spacer(Modifier.height(18.dp))
-
         HeroTelemetryBlock(
             average = average,
             dailyGoal = dailyGoal,
@@ -157,24 +165,17 @@ fun AnalyticsPage() {
             onTargetCount = onTargetCount,
             totalDays = week.size
         )
-
         Spacer(Modifier.height(22.dp))
-
         WeeklyRhythmSection(
             data = week,
             dailyGoal = dailyGoal,
             selectedIndex = selectedDayIndex,
             onSelect = { selectedDayIndex = it }
         )
-
         Spacer(Modifier.height(24.dp))
-
         MacroBalanceSection(macros = macros)
-
         Spacer(Modifier.height(18.dp))
-
         EditorialInsightStrip(average = average, diff = diff)
-
         Spacer(Modifier.height(28.dp))
     }
 }
