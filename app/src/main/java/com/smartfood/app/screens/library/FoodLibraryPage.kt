@@ -89,6 +89,7 @@ fun FoodLibraryPage(
     var selectedCategory by remember { mutableStateOf("All") }
     var sortIndex by remember { mutableIntStateOf(0) }
     var selectedFood by remember { mutableStateOf<LibraryFood?>(null) }
+    var selectedServings by remember { mutableIntStateOf(1) }
     var libraryFilter by remember { mutableStateOf("All foods") }
     val context = LocalContext.current
     var favoriteNames by remember(context) {
@@ -295,6 +296,7 @@ fun FoodLibraryPage(
                         isFavorite = food.name in favoriteNames,
                         onClick = {
                             selectedFood = food
+                            selectedServings = 1
                             recentNames = FoodLibraryPreferences.recordViewed(context, food.name)
                             onFoodClick(food)
                         },
@@ -326,16 +328,40 @@ fun FoodLibraryPage(
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(text = "${food.category} · ${food.serving}", color = LibraryTokens.InkSecondary)
+                        Text(text = "Serving size: ${food.serving}", color = LibraryTokens.InkSecondary)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Servings", fontWeight = FontWeight.SemiBold)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Surface(
+                                    onClick = { selectedServings = (selectedServings - 1).coerceAtLeast(1) },
+                                    shape = CircleShape,
+                                    color = LibraryTokens.SageTint
+                                ) {
+                                    Text("−", modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), fontSize = 18.sp)
+                                }
+                                Text("$selectedServings", style = TabularStyle, fontWeight = FontWeight.Bold)
+                                Surface(
+                                    onClick = { selectedServings = (selectedServings + 1).coerceAtMost(20) },
+                                    shape = CircleShape,
+                                    color = LibraryTokens.SageTint
+                                ) {
+                                    Text("+", modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), fontSize = 18.sp)
+                                }
+                            }
+                        }
                         Text(
-                            text = "${food.calories} kcal",
+                            text = "${food.calories * selectedServings} kcal",
                             color = LibraryTokens.ForestInk,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         )
-                        Text("Protein: ${food.protein} g")
-                        Text("Carbohydrates: ${food.carbs} g")
-                        Text("Fat: ${food.fat} g")
+                        Text("Protein: ${food.protein * selectedServings} g")
+                        Text("Carbohydrates: ${food.carbs * selectedServings} g")
+                        Text("Fat: ${food.fat * selectedServings} g")
                         Text("Nutrition values are approximate.", color = LibraryTokens.InkTertiary, fontSize = 11.sp)
                     }
                 },
