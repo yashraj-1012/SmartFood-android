@@ -70,20 +70,12 @@ data class LibraryFood(
     val fat: Int
 )
 
-private val libraryFoods = listOf(
-    LibraryFood("🥣", "Rolled oats", "Grains", "40 g · dry", 150, 5, 27, 3),
-    LibraryFood("🍚", "Cooked rice", "Grains", "1 cup · 158 g", 205, 4, 45, 0),
-    LibraryFood("🫓", "Whole wheat roti", "Grains", "1 medium · 40 g", 120, 3, 22, 3),
-    LibraryFood("🍲", "Moong dal", "Protein", "1 bowl · 150 g", 165, 11, 26, 2),
-    LibraryFood("🥛", "Cow milk", "Dairy", "250 ml", 122, 8, 12, 5),
-    LibraryFood("🧀", "Paneer", "Protein", "100 g", 265, 18, 4, 20),
-    LibraryFood("🍌", "Banana", "Fruits", "1 medium · 118 g", 105, 1, 27, 0),
-    LibraryFood("🍎", "Apple", "Fruits", "1 medium · 180 g", 95, 0, 25, 0),
-    LibraryFood("🥦", "Broccoli", "Vegetables", "100 g", 34, 3, 7, 0),
-    LibraryFood("🥜", "Almonds", "Nuts", "10 pieces · 12 g", 70, 3, 3, 6)
-)
+private val libraryFoods = FoodCatalog.foods
 
-private val categories = listOf("All", "Grains", "Protein", "Dairy", "Fruits", "Vegetables", "Nuts")
+private val categories = listOf(
+    "All", "Grains", "Protein", "Dairy", "Fruits", "Vegetables",
+    "Nuts", "Beverages", "Seafood", "Other"
+)
 private val sortModes = listOf("Default", "High Protein", "Low Cal")
 
 @Composable
