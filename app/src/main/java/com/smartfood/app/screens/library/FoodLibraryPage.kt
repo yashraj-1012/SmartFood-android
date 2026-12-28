@@ -12,7 +12,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -85,6 +87,7 @@ fun FoodLibraryPage(
     var search by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
     var sortIndex by remember { mutableIntStateOf(0) }
+    var selectedFood by remember { mutableStateOf<LibraryFood?>(null) }
 
     val sortMode = sortModes[sortIndex]
 
@@ -246,7 +249,10 @@ fun FoodLibraryPage(
                 contentPadding = PaddingValues(bottom = 96.dp)
             ) {
                 items(filteredFoods, key = { it.name }) { food ->
-                    FoodLedgerCard(food = food, onClick = { onFoodClick(food) })
+                    FoodLedgerCard(food = food, onClick = {
+                        selectedFood = food
+                        onFoodClick(food)
+                    })
                 }
 
                 if (filteredFoods.isEmpty()) {
@@ -261,6 +267,33 @@ fun FoodLibraryPage(
                     }
                 }
             }
+        }
+        selectedFood?.let { food ->
+            AlertDialog(
+                onDismissRequest = { selectedFood = null },
+                title = {
+                    Text(text = food.name, color = LibraryTokens.InkPrimary, fontWeight = FontWeight.Bold)
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(text = "${food.category} · ${food.serving}", color = LibraryTokens.InkSecondary)
+                        Text(
+                            text = "${food.calories} kcal",
+                            color = LibraryTokens.ForestInk,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp
+                        )
+                        Text("Protein: ${food.protein} g")
+                        Text("Carbohydrates: ${food.carbs} g")
+                        Text("Fat: ${food.fat} g")
+                        Text("Nutrition values are approximate.", color = LibraryTokens.InkTertiary, fontSize = 11.sp)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { selectedFood = null }) { Text("Close") }
+                },
+                containerColor = LibraryTokens.SurfacePaper
+            )
         }
     }
 }
