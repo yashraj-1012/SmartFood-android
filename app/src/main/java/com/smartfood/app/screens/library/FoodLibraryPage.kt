@@ -16,6 +16,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,20 +89,35 @@ fun FoodLibraryPage(
     var selectedCategory by remember { mutableStateOf("All") }
     var sortIndex by remember { mutableIntStateOf(0) }
     var selectedFood by remember { mutableStateOf<LibraryFood?>(null) }
+    var libraryFilter by remember { mutableStateOf("All foods") }
+    val context = LocalContext.current
+    var favoriteNames by remember(context) {
+        mutableStateOf(FoodLibraryPreferences.favorites(context))
+    }
+    var recentNames by remember(context) {
+        mutableStateOf(FoodLibraryPreferences.recentlyViewed(context))
+    }
 
     val sortMode = sortModes[sortIndex]
 
-    val filteredFoods = remember(search, selectedCategory, sortMode) {
+    val filteredFoods = remember(search, selectedCategory, sortMode, libraryFilter, favoriteNames, recentNames) {
         val base = libraryFoods.filter { food ->
             (selectedCategory == "All" || food.category == selectedCategory) &&
                     (search.isBlank() ||
                             food.name.contains(search, ignoreCase = true) ||
-                            food.category.contains(search, ignoreCase = true))
+                            food.category.contains(search, ignoreCase = true)) &&
+                    when (libraryFilter) {
+                        "Favourites" -> food.name in favoriteNames
+                        "Recently viewed" -> food.name in recentNames
+                        else -> true
+                    }
         }
         when (sortMode) {
             "High Protein" -> base.sortedByDescending { it.protein }
             "Low Cal" -> base.sortedBy { it.calories }
-            else -> base
+            else -> if (libraryFilter == "Recently viewed") {
+                base.sortedBy { recentNames.indexOf(it.name) }
+            } else base
         }
     }
 
@@ -242,6 +258,31 @@ fun FoodLibraryPage(
                 }
             }
 
+            // Personal lists: all foods, favourites and recent views.
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf("All foods", "Favourites", "Recently viewed")) { filter ->
+                    val selected = libraryFilter == filter
+                    Surface(
+                        onClick = { libraryFilter = filter },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) LibraryTokens.SageTint else LibraryTokens.SurfacePaper,
+                        border = BorderStroke(1.dp, if (selected) LibraryTokens.ForestInk else LibraryTokens.Hairline)
+                    ) {
+                        Text(
+                            text = when (filter) {
+                                "Favourites" -> "★ Favourites"
+                                "Recently viewed" -> "◷ Recently viewed"
+                                else -> "All foods"
+                            },
+                            color = if (selected) LibraryTokens.ForestInk else LibraryTokens.InkSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+
             // 4. Food Directory List
             LazyColumn(
                 modifier = Modifier.weight(1f),
@@ -249,10 +290,18 @@ fun FoodLibraryPage(
                 contentPadding = PaddingValues(bottom = 96.dp)
             ) {
                 items(filteredFoods, key = { it.name }) { food ->
-                    FoodLedgerCard(food = food, onClick = {
-                        selectedFood = food
-                        onFoodClick(food)
-                    })
+                    FoodLedgerCard(
+                        food = food,
+                        isFavorite = food.name in favoriteNames,
+                        onClick = {
+                            selectedFood = food
+                            recentNames = FoodLibraryPreferences.recordViewed(context, food.name)
+                            onFoodClick(food)
+                        },
+                        onFavoriteClick = {
+                            favoriteNames = FoodLibraryPreferences.toggleFavorite(context, food.name)
+                        }
+                    )
                 }
 
                 if (filteredFoods.isEmpty()) {
@@ -261,6 +310,7 @@ fun FoodLibraryPage(
                             onReset = {
                                 search = ""
                                 selectedCategory = "All"
+                                libraryFilter = "All foods"
                                 sortIndex = 0
                             }
                         )
@@ -301,7 +351,9 @@ fun FoodLibraryPage(
 @Composable
 private fun FoodLedgerCard(
     food: LibraryFood,
-    onClick: () -> Unit
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    onFavoriteClick: () -> Unit
 ) {
     val accent = categoryAccent(food.category)
     val totalMacroKcal = ((food.protein * 4) + (food.carbs * 4) + (food.fat * 9)).coerceAtLeast(1)
@@ -357,18 +409,28 @@ private fun FoodLedgerCard(
 
                 Spacer(Modifier.width(8.dp))
 
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = LibraryTokens.SageTint
-                ) {
+                Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${food.calories} kcal",
-                        style = TabularStyle,
-                        color = LibraryTokens.ForestInk,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        text = if (isFavorite) "★" else "☆",
+                        color = if (isFavorite) Color(0xFFD18B22) else LibraryTokens.InkTertiary,
+                        fontSize = 23.sp,
+                        modifier = Modifier
+                            .clickable(role = Role.Button, onClick = onFavoriteClick)
+                            .padding(horizontal = 7.dp, vertical = 1.dp)
                     )
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = LibraryTokens.SageTint
+                    ) {
+                        Text(
+                            text = "${food.calories} kcal",
+                            style = TabularStyle,
+                            color = LibraryTokens.ForestInk,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
                 }
             }
 
