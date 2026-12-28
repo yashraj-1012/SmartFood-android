@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import com.smartfood.app.data.NutritionGoalsPreferences
+import com.smartfood.app.data.HydrationPreferences
 
 private object SettingsPalette {
     val Background = Color(0xFFF5EFE6)
@@ -74,6 +75,7 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
     var carbsGoal by remember { mutableStateOf(NutritionGoalsPreferences.carbs(context).toString()) }
     var proteinGoal by remember { mutableStateOf(NutritionGoalsPreferences.protein(context).toString()) }
     var fatGoal by remember { mutableStateOf(NutritionGoalsPreferences.fat(context).toString()) }
+    var hydrationGoal by remember { mutableStateOf(HydrationPreferences.goalGlasses(context).toString()) }
 
     Column(
         modifier = Modifier
@@ -130,6 +132,27 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
         }
 
         Spacer(Modifier.height(20.dp))
+        SettingsSectionTitle("Hydration goal")
+        Spacer(Modifier.height(9.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = SettingsPalette.Card,
+            border = androidx.compose.foundation.BorderStroke(1.dp, SettingsPalette.Border)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Daily water target", color = SettingsPalette.Forest, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "${HydrationPreferences.goalGlasses(context)} glasses · ${HydrationPreferences.goalGlasses(context) * HydrationPreferences.ML_PER_GLASS} ml",
+                    color = SettingsPalette.Muted,
+                    fontSize = 12.sp
+                )
+                TextButton(onClick = { showGoalsDialog = true }) { Text("Edit goals") }
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
         SettingsSectionTitle("Preferences")
         Spacer(Modifier.height(9.dp))
         SettingsToggleRow(Icons.Outlined.Notifications, "Meal reminders", "Get a nudge to log your meals.", mealReminders) { mealReminders = it; preferences.edit().putBoolean("mealReminders", it).apply() }
@@ -168,6 +191,7 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
                     OutlinedTextField(value = proteinGoal, onValueChange = { proteinGoal = it.filter(Char::isDigit).take(3) }, label = { Text("Protein (g)") }, singleLine = true)
                     OutlinedTextField(value = carbsGoal, onValueChange = { carbsGoal = it.filter(Char::isDigit).take(4) }, label = { Text("Carbohydrates (g)") }, singleLine = true)
                     OutlinedTextField(value = fatGoal, onValueChange = { fatGoal = it.filter(Char::isDigit).take(3) }, label = { Text("Fat (g)") }, singleLine = true)
+                    OutlinedTextField(value = hydrationGoal, onValueChange = { hydrationGoal = it.filter(Char::isDigit).take(2) }, label = { Text("Water goal (250 ml glasses)") }, singleLine = true)
                 }
             },
             confirmButton = {
@@ -176,10 +200,12 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
                     val protein = proteinGoal.toIntOrNull()
                     val carbs = carbsGoal.toIntOrNull()
                     val fat = fatGoal.toIntOrNull()
-                    if (calories != null && protein != null && carbs != null && fat != null &&
-                        calories in 500..10000 && protein in 10..500 && carbs in 10..1000 && fat in 10..500
+                    val water = hydrationGoal.toIntOrNull()
+                    if (calories != null && protein != null && carbs != null && fat != null && water != null &&
+                        calories in 500..10000 && protein in 10..500 && carbs in 10..1000 && fat in 10..500 && water in 1..40
                     ) {
                         NutritionGoalsPreferences.save(context, calories, carbs, protein, fat)
+                        HydrationPreferences.saveGoalGlasses(context, water)
                         showGoalsDialog = false
                     }
                 }) { Text("Save goals") }
