@@ -80,12 +80,13 @@ private val TabularStyle = TextStyle(fontFeatureSettings = "tnum")
 private enum class SettingsInfoDialog {
     PRIVACY,
     RESET,
-    ABOUT
+    ABOUT,
+    LOGOUT
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsPage(onOpenProfile: () -> Unit = {}) {
+fun SettingsPage(onOpenProfile: () -> Unit = {}, onLogout: () -> Unit = {}) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val preferences = remember(context) {
@@ -230,6 +231,24 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
                             onClick = { activeDialog = SettingsInfoDialog.ABOUT }
                         )
                     }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionOverline("ACCOUNT")
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = SettingsTokens.SurfacePaper,
+                    border = BorderStroke(1.dp, SettingsTokens.Hairline)
+                ) {
+                    SettingsActionItem(
+                        title = "Log out",
+                        subtitle = "Return to the SmartFood welcome screen.",
+                        icon = { ResetGlyph(SettingsTokens.Fat) },
+                        iconBg = SettingsTokens.FatTint,
+                        onClick = { activeDialog = SettingsInfoDialog.LOGOUT }
+                    )
                 }
             }
 
@@ -381,6 +400,36 @@ fun SettingsPage(onOpenProfile: () -> Unit = {}) {
                         confirmButton = {
                             TextButton(onClick = { activeDialog = null }) {
                                 Text("Close", color = SettingsTokens.ForestInk, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    )
+                }
+                SettingsInfoDialog.LOGOUT -> {
+                    AlertDialog(
+                        onDismissRequest = { activeDialog = null },
+                        containerColor = SettingsTokens.SurfacePaper,
+                        title = {
+                            Text("Log out of SmartFood?", color = SettingsTokens.InkPrimary, fontWeight = FontWeight.Bold)
+                        },
+                        text = {
+                            Text(
+                                "You will return to the welcome screen. Your locally saved meals and preferences will remain on this device.",
+                                color = SettingsTokens.InkSecondary,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                activeDialog = null
+                                onLogout()
+                            }) {
+                                Text("Log out", color = SettingsTokens.Fat, fontWeight = FontWeight.Bold)
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { activeDialog = null }) {
+                                Text("Cancel", color = SettingsTokens.InkSecondary)
                             }
                         }
                     )
