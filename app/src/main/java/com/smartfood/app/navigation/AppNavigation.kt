@@ -1,5 +1,7 @@
 package com.smartfood.app.navigation
 
+import android.widget.Toast
+
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -93,6 +95,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.smartfood.app.screens.analytics.AnalyticsPage
+import com.smartfood.app.screens.auth.LoginPage
 import com.smartfood.app.screens.devices.DeviceManagementPage
 import com.smartfood.app.screens.library.FoodLibraryPage
 import com.smartfood.app.screens.meals.AddMealPage
@@ -113,6 +116,7 @@ private object NavPalette {
     val InkMuted = Color(0xFF676E64)
 }
 private object Routes {
+    const val Login = "login"
     const val Overview = "overview"
     const val Meals = "meals"
     const val Library = "library"
@@ -182,7 +186,7 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: Routes.Overview
-    val showBottomChrome = currentRoute != Routes.AddMealPattern && currentRoute != Routes.Profile && currentRoute != Routes.MealDetailPattern
+    val showBottomChrome = currentRoute != Routes.Login && currentRoute != Routes.AddMealPattern && currentRoute != Routes.Profile && currentRoute != Routes.MealDetailPattern
     val navigateToTab = remember(navController) {
         { route: String ->
             if (navController.currentDestination?.route != route) {
@@ -264,7 +268,7 @@ fun AppNavigation() {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Routes.Overview,
+            startDestination = Routes.Login,
             enterTransition = {
                 val fromIndex = tabIndexByRoute[initialState.destination.route]
                 val toIndex = tabIndexByRoute[targetState.destination.route]
@@ -321,6 +325,23 @@ fun AppNavigation() {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            composable(Routes.Login) {
+                LoginPage(
+                    onContinueAsGuest = {
+                        navController.navigate(Routes.Overview) {
+                            popUpTo(Routes.Login) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onAuthNotConfigured = {
+                        Toast.makeText(
+                            context,
+                            "Authentication is not connected yet. You can continue as a guest.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            }
             composable(Routes.Overview) {
                 OverviewPage(
                     loggedMeals = loggedMeals,
@@ -367,7 +388,15 @@ fun AppNavigation() {
                 DeviceManagementPage()
             }
             composable(Routes.Settings) {
-                SettingsPage(onOpenProfile = openProfile)
+                SettingsPage(
+                    onOpenProfile = openProfile,
+                    onLogout = {
+                        navController.navigate(Routes.Login) {
+                            popUpTo(Routes.Overview) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                )
             }
             composable(
                 route = Routes.Profile,
