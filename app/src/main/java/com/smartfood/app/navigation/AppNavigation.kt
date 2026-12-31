@@ -388,7 +388,15 @@ fun AppNavigation() {
                 DeviceManagementPage()
             }
             composable(Routes.Settings) {
-                SettingsPage(onOpenProfile = openProfile)
+                SettingsPage(
+                    onOpenProfile = openProfile,
+                    onLogout = {
+                        navController.navigate(Routes.Login) {
+                            popUpTo(Routes.Overview) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                )
             }
             composable(
                 route = Routes.Profile,
